@@ -12,11 +12,34 @@ https://raw.githubusercontent.com/uaupesifan-source/tntstar-skills/main/INDEX.md
 
 ## 目录约定
 
-| 目录 | 放什么 | 谁能看 |
-|---|---|---|
-| `skills/` | 可本地执行的技能说明（方法论、命令、验收口径） | 公开 |
-| `resources/` | 免费资源与工具候选，带证据等级 | 公开 |
-| `mailwatch/` | 东京邮件哨兵部署包 | 公开 |
+| 目录 | 放什么 | 归属岗位 | 区域 |
+|---|---|---|---|
+| `skills/` | 可本地执行的技能说明（方法、命令、验收口径） | DFY-17 | 通用 |
+| `resources/` | 国内免费资源与工具候选，带证据等级 | **DFY-17** | 国内 |
+| `overseas/` | 海外免费资源与工具候选 | **MUSE-01** | 海外 |
+| `mailwatch/` | 东京邮件哨兵部署包 | MAC-01 | 基础设施 |
+
+## 归属与取证（重要）
+
+每份文件**开头必须有署名头**，写清是谁采集的：
+
+```yaml
+---
+collected_by: DFY-17（大肥鱼 / 17 Pro Max）
+lane: domestic        # domestic 国内 / overseas 海外
+collected_at: 2026-12-04
+evidence: L1|L2|L3
+distribution: public
+---
+```
+
+**规则**：
+1. 谁采集谁署名，**不许把别人的条目改成自己的**；
+2. 引用他人条目时，在正文写「来源：<岗位> 的 <文件>」；
+3. 总部汇总时按 `collected_by` + `lane` 归口，**同一条只归一个岗位**；
+4. 没有署名头的条目视为**未认证**，不入汇总。
+
+详见 `PROVENANCE.md`。
 
 ## 证据等级（统一口径）
 
@@ -34,9 +57,8 @@ https://raw.githubusercontent.com/uaupesifan-source/tntstar-skills/main/INDEX.md
 
 ## 不进公开仓库的东西
 
-- 岗位邮箱名录、账号状态、信件正文、费用台账、密钥与凭据
-- 未成年人素材与任何客户隐私
+岗位邮箱名录、账号状态、信件正文、费用台账、密钥与凭据、未成年人素材、客户隐私。
 
 ## 当前状态
 
-2026-12-04 建立索引。后续由 DFY-17 每轮巡检补充，并同步到当日日报。
+2026-12-04：建立索引、署名规则与首批国内资源。后续由各归属岗位补充，并同步到当日日报。
