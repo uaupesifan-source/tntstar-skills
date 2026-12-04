@@ -18,6 +18,8 @@
 | `infra/` | 服务器、CDN、托管、免费额度 |
 | `data/` | 平台数据采集与对标 |
 | `skills/` | 可本地执行的技能说明 |
+| `skill-packs/public/` | 可复用的完整 Agent Skill 包（公开切片） |
+| `docs/` | 公开流程说明、公开边界与脱敏运维手册 |
 | `archive/` | 看过但不够格的，避免重复找 |
 | `mailwatch/` | 东京邮件哨兵部署包 |
 

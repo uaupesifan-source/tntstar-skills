@@ -9,18 +9,18 @@ Config file (JSON, kept OUTSIDE this repository):
   "db": "/path/to/mailwatch.db",
   "state": "/path/to/mailwatch.state.json",
   "accounts": [
-    {"name": "ali17", "host": "imap.qiye.aliyun.com", "port": 993,
-     "user": "dafeiyu17@tntstar.vip", "password_env": "MAILWATCH_PW_ALI17"},
-    {"name": "gmail", "host": "imap.gmail.com", "port": 993,
-     "user": "uaupesifan@gmail.com", "password_env": "MAILWATCH_PW_GMAIL"}
+    {"name": "primary", "host": "imap.qiye.aliyun.com", "port": 993,
+     "user": "primary@example.invalid", "password_env": "MAILWATCH_PW_PRIMARY"},
+    {"name": "secondary", "host": "imap.gmail.com", "port": 993,
+     "user": "secondary@example.invalid", "password_env": "MAILWATCH_PW_SECONDARY"}
   ],
-  "match": ["[DSYNC]", "[TNTSTAR]", "dafeiyu", "couser"],
+  "match": ["[EXAMPLE]", "[TASK]"],
   "digest": {
     "smtp_host": "smtp.qiye.aliyun.com",
     "smtp_port": 465,
-    "from": "dafeiyu17@tntstar.vip",
-    "from_password_env": "MAILWATCH_PW_ALI17",
-    "to": ["dafeiyu17@tntstar.vip"],
+    "from": "primary@example.invalid",
+    "from_password_env": "MAILWATCH_PW_PRIMARY",
+    "to": ["primary@example.invalid"],
     "only_when_new": true
   }
 }

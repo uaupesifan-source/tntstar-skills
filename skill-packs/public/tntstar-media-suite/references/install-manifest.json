@@ -1,0 +1,85 @@
+{
+  "bundle": "tntstar-media-suite",
+  "version": "1.0.0",
+  "installed_at": "2026-11-12",
+  "skill_root": "<SKILL_ROOT>",
+  "requested_names": [
+    "Caveman",
+    "Taste Skill",
+    "Playwright",
+    "GSAP",
+    "Happy"
+  ],
+  "name_resolution": {
+    "Happy": {
+      "status": "renamed_by_semantics",
+      "installed_name": "hypit",
+      "reason": "No credible matching Happy skill was found; hypit-ai/hypit matches the requested viral-video analysis/reproduction behavior."
+    }
+  },
+  "skills": [
+    {
+      "requested": "Caveman",
+      "installed_name": "caveman",
+      "path": "<SKILL_ROOT>/caveman",
+      "repo": "JuliusBrussee/caveman",
+      "repo_path": "skills/caveman",
+      "commit": "3dc497a7f858c774d6e15b25e8c6120ef3a0eda8",
+      "license": "Apache-2.0",
+      "skill_sha256": "415D43518F2B1A9498C15A445D4657117B129EE5E81B19454CE348439CC6672B"
+    },
+    {
+      "requested": "Taste Skill",
+      "installed_name": "taste-skill",
+      "path": "<SKILL_ROOT>/taste-skill",
+      "repo": "Leonxlnx/taste-skill",
+      "repo_path": "skills/taste-skill",
+      "upstream_commit_checked": "f6b76575f949707b4e3c37cd86cb44b0b98643e8",
+      "license": "MIT",
+      "status": "existing_install_preserved",
+      "skill_sha256": "EE847084E58F5A81A46120912BE9CD15F083570A6CA8F3D1A30372A720633043",
+      "upstream_skill_sha256_at_check": "0C7A5852A5217BE79CAB422C6D58329B776F0C25BD6DA8A7A01707CE75BE6206",
+      "note": "Local older version was not overwritten because staging download did not complete. Existing skill remains usable; update requires backup/approval."
+    },
+    {
+      "requested": "Playwright",
+      "installed_name": "playwright",
+      "path": "<SKILL_ROOT>/playwright",
+      "repo": "openai/skills",
+      "repo_path": "skills/.curated/playwright",
+      "upstream_commit_checked": "49f948faa9258a0c61caceaf225e179651397431",
+      "license": "Apache-2.0",
+      "status": "existing_install_hash_matches_current_upstream",
+      "skill_sha256": "0FFAABCC8E0990627C4725F18BF1C7955534A796C1C199E872909DE2013CE6A8"
+    },
+    {
+      "requested": "GSAP",
+      "installed_name": "gsap component group",
+      "path": "<SKILL_ROOT>/gsap-*",
+      "repo": "greensock/gsap-skills",
+      "commit": "aed9cfd3277740755f6bfc1155c7aa645403b760",
+      "license": "MIT",
+      "components": [
+        "gsap-core",
+        "gsap-frameworks",
+        "gsap-performance",
+        "gsap-plugins",
+        "gsap-react",
+        "gsap-scrolltrigger",
+        "gsap-timeline",
+        "gsap-utils"
+      ]
+    },
+    {
+      "requested": "Happy",
+      "installed_name": "hypit",
+      "path": "<SKILL_ROOT>/hypit",
+      "repo": "hypit-ai/hypit",
+      "repo_path": "skills/hypit",
+      "commit": "47bfe6e9a231773a29af447eeb9fe65f32217275",
+      "license": "Modified Apache-2.0 with additional restrictions",
+      "status": "semantic_match_installed",
+      "skill_sha256": "4525DDDFB6ACD7D5E3B642F783C0B806605A9465D555175D0CB4148A387BA6C8"
+    }
+  ]
+}

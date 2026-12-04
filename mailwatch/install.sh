@@ -34,22 +34,22 @@ p, data = sys.argv[1], sys.argv[2]
 cfg = json.load(open(p))
 cfg["db"] = data + "/mailwatch.db"
 cfg["state"] = data + "/mailwatch.state.json"
-cfg["accounts"] = [a for a in cfg["accounts"] if a["name"] == "ali17"]
+cfg["accounts"] = [a for a in cfg["accounts"] if a["name"] == "primary"]
 json.dump(cfg, open(p, "w"), ensure_ascii=False, indent=1)
 PY
-  echo "  已生成 $DEST/config.json（默认只含工作号 ali17）"
+  echo "  已生成 $DEST/config.json（默认只含 primary 示例账号）"
 else
   echo "  已存在 $DEST/config.json，未覆盖"
 fi
 
 if [ ! -f "$ENV_DST" ]; then
   if [ -f "$HERE/mailwatch.env" ]; then cp "$HERE/mailwatch.env" "$ENV_DST"; else
-    printf 'MAILWATCH_PW_ALI17=\n# MAILWATCH_PW_GMAIL=\n' > "$ENV_DST"; fi
+    printf 'MAILWATCH_PW_PRIMARY=\n# MAILWATCH_PW_SECONDARY=\n' > "$ENV_DST"; fi
   chmod 600 "$ENV_DST"
   echo "  已生成 $ENV_DST"
 fi
 chmod 600 "$ENV_DST"
-grep -q '^MAILWATCH_PW_ALI17=.\+' "$ENV_DST" || { echo "  $ENV_DST 里 MAILWATCH_PW_ALI17 仍为空，填好再跑" >&2; exit 1; }
+grep -q '^MAILWATCH_PW_PRIMARY=.\+' "$ENV_DST" || { echo "  $ENV_DST 里 MAILWATCH_PW_PRIMARY 仍为空，填好再跑" >&2; exit 1; }
 
 echo "== 3/6 systemd 单元"
 cat > "$SERVICE" <<EOF

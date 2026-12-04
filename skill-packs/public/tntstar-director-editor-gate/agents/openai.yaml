@@ -1,0 +1,15 @@
+interface:
+  display_name: "TNTSTAR 导演交片门禁"
+  short_description: "短剧生成前、生成中与交片前的导演、编剧、剪辑和一致性审核门禁"
+  default_prompt: "Use $tntstar-director-editor-gate to preflight this short-drama task, enforce the production gates, and review the ChatCut delivery."
+
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "chatcut"
+      description: "ChatCut MCP：可编辑时间线、素材、字幕、动效、审片与导出"
+      transport: "streamable_http"
+      url: "https://api.chatcut.io/api/external-mcp/mcp"
+
+policy:
+  allow_implicit_invocation: true
