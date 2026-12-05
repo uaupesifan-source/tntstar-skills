@@ -1,0 +1,36 @@
+{
+  "task_id": "TNTSTAR-20261206-001",
+  "raw_input": "请把今天的恢复技能改进上报总部",
+  "normalized_goal": "提交恢复技能改进的增量回执",
+  "requested_by": "董事长",
+  "authority_source": "董事长当前聊天直接指令",
+  "owner": "Windows总工程师",
+  "executor": "Windows总工程师",
+  "mailbox": "tntparkourstar@tntstar.vip",
+  "deliverable": "总部增量回执邮件和本地证据文件",
+  "acceptance": "SMTP accepted 且总部 Gmail 可按 message_id 回读",
+  "evidence_path": "deliverables/<report>.txt",
+  "risk_level": "L1",
+  "approval_required": false,
+  "max_model_api_attempts": 3,
+  "skills_required": [
+    {
+      "name": "tntstar-team-reporting",
+      "source": "local",
+      "commit_or_sha256": "local-skill",
+      "reason": "生成正式回执和邮箱路由"
+    }
+  ],
+  "skill_discovery": {
+    "local_checked": true,
+    "repo_checked": true,
+    "repo": "uaupesifan-source/tntstar-skills",
+    "repo_commit": "local-mirror",
+    "no_matching_skill": false
+  },
+  "duplicate_guard": {
+    "already_done": false,
+    "dedupe_key": "TNTSTAR-20261206-001",
+    "double_send": false
+  }
+}

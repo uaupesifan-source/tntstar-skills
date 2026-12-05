@@ -1,0 +1,6 @@
+interface:
+  display_name: "TNTSTAR 调度归一化"
+  short_description: "纠错语音输入并生成可审计调度任务卡"
+  default_prompt: "Use $tntstar-dispatch-normalizer to normalize this transcript, correct role and mailbox names, and produce a validated dispatch card."
+policy:
+  allow_implicit_invocation: true
