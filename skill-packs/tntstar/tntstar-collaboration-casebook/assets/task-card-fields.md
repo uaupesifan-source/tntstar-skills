@@ -15,6 +15,11 @@ constraints
 deliverable
 acceptance
 evidence
+receipt_channel
+send_mode
+triggered_by
+write_evidence
+failure_reproduction
 blocked_step
 next_action
 ```

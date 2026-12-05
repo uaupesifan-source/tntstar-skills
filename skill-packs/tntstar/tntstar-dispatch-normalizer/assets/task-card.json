@@ -1,0 +1,44 @@
+{
+  "task_id": "TNTSTAR-YYYYMMDD-NNN",
+  "raw_input": "<原文或原始输入文件路径>",
+  "normalized_goal": "<一句话目标>",
+  "requested_by": "董事长",
+  "authority_source": "<直接聊天/总部邮件 message_id/任务卡>",
+  "owner": "<唯一负责岗位>",
+  "executor": "<唯一 Worker 或岗位>",
+  "mailbox": "<实际使用邮箱或 NONE>",
+  "deliverable": "<可检查的产物>",
+  "acceptance": "<验收判据>",
+  "evidence_path": "<产物、日志、SHA256 路径>",
+  "receipt_channel": "email",
+  "send_mode": "direct",
+  "triggered_by": null,
+  "write_evidence": {
+    "kind": "none",
+    "value": "NONE"
+  },
+  "failure_reproduction": "NONE",
+  "risk_level": "L1",
+  "approval_required": false,
+  "max_model_api_attempts": 3,
+  "skills_required": [
+    {
+      "name": "<skill-name>",
+      "source": "local",
+      "commit_or_sha256": "<commit或文件哈希>",
+      "reason": "<为什么需要>"
+    }
+  ],
+  "skill_discovery": {
+    "local_checked": true,
+    "repo_checked": true,
+    "repo": "uaupesifan-source/tntstar-skills",
+    "repo_commit": "<commit或本地镜像HEAD>",
+    "no_matching_skill": false
+  },
+  "duplicate_guard": {
+    "already_done": false,
+    "dedupe_key": "<任务唯一键>",
+    "double_send": false
+  }
+}

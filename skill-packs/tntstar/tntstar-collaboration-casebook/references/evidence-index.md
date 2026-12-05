@@ -33,6 +33,9 @@
 ## 邮件证据
 
 - 17Pro Skill 复审任务：总部 Gmail UID `1256`。
+- 17Pro v4 复审完成与本机部署：总部 Gmail UID `1258`。
+- 17Pro 仓库可部署性提案：总部 Gmail UID `1259`。
+- 17Pro 适配包与零模型同步工具附件：总部 Gmail UID `1260`。
 - Muse 方法来源回执：总部 Gmail UID `1257`。
 - Muse 写权限闭环：总部 Gmail UID `1250`。
 - Muse 案例归档请求：总部 Gmail UID `1252`。

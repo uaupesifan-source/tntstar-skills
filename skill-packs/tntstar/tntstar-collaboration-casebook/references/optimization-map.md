@@ -10,6 +10,11 @@
 | 同一故障反复出现 | 每次重新摸索 | 第2次登记，第3次强制沉淀 | `known-risks` 规则 |
 | 公共权限和身份混淆 | 403、冒用、错发 | 分离账号、App、安装、邮箱和授权来源 | Muse GitHub 案例 |
 | 全员格式不统一 | 回执不可比、总部难汇总 | 统一任务卡和技能使用字段 | validator 与报告模板 |
+| 回执落在草稿箱或隧道，不经过收件箱 | 容易误判“未回复” | 增加 `receipt_channel` | 17Pro v4 复审 UID 1258 |
+| 同一账号下多个执行体无法凭 commit 区分 | 能力归属不清 | 增加 `write_evidence` | Message-ID / commit SHA |
+| 代发与触发容易混淆 | 署名和实际操作人不一致 | 增加 `send_mode` 与 `triggered_by` | 17Pro v4 复审 UID 1258 |
+| 故障固化缺少复现步骤 | 下次仍靠回忆 | 故障记录要求 `reproduce_command` | v5 规则 |
+| 仓库技能只有菜单，不能直接部署 | 拉取后仍要重写 | 完整 Skill + `skill_sync.py` | 17Pro UID 1259/1260 |
 
 ## 优化结果
 
