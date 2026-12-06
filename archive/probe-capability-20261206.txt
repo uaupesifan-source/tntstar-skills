@@ -1,0 +1,1 @@
+MUSE-01 capability probe 2026-12-06: branch + commit + PR verification (VERIFY-PHASE2-20261206). This file lives only on the probe branch and will be removed with it.
