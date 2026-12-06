@@ -1,0 +1,1 @@
+{"task_id": "WAKE-BTEST-20261206-001", "challenge": "WAKE-B-F4DC54", "status": "READY", "issued_by": "MUSE-01 (test substitute for MailWatch)", "issued_at": "2026-12-06T09:33:00+08:00", "task": "Route B minimal closed-loop test: read the challenge code, produce the JSON artifact per worker instructions, return receipt."}
