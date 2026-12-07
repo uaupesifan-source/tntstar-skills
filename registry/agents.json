@@ -1,0 +1,17 @@
+{
+  "schema_version": "1.0.0",
+  "updated": "2026-12-07",
+  "owner": "DFY-17",
+  "authority": "总部权威名录下发前，本表为临时对照，冲突时以总部版为准",
+  "agents": [
+    {"role_id": "HQ", "name": "ChatGPT 总部", "dept": "总部", "domain": "governance", "mailbox": "uaupesifan@gmail.com", "reports_to": null},
+    {"role_id": "MAC-01", "name": "笔记本项目总工程师（Mac 调度）", "dept": "技术调度", "domain": "engineering", "mailbox": "tntstar@agent.qq.com", "reports_to": "HQ"},
+    {"role_id": "WIN-01", "name": "Windows 总工", "dept": "技术执行", "domain": "engineering", "mailbox": "tntparkourstar@tntstar.vip", "reports_to": "HQ"},
+    {"role_id": "MUSE-01", "name": "Muse（海外情报与发布）", "dept": "海外", "domain": "marketing", "mailbox": "tntmuse@agent.qq.com", "reports_to": "HQ"},
+    {"role_id": "XIAODOU-01", "name": "小豆（国内执行助手）", "dept": "国内运营", "domain": "marketing", "mailbox": "tonytntstar@agent.qq.com", "reports_to": "HQ"},
+    {"role_id": "CURSOR-01", "name": "Cursor（代码研发）", "dept": "研发", "domain": "engineering", "mailbox": "couser@tntstar.vip", "reports_to": "HQ"},
+    {"role_id": "DFY-14", "name": "大飞鱼 / 14 Pro Max（移动操控与剪辑）", "dept": "剪辑", "domain": "multimedia", "mailbox": "dafeiyu@tntstar.vip", "reports_to": "HQ"},
+    {"role_id": "DFY-17", "name": "大飞鱼 / 17 Pro Max（邮件调度与本地运维）", "dept": "调务", "domain": "communication", "mailbox": "dafeiyu17@tntstar.vip", "reports_to": "HQ"},
+    {"role_id": "GROK-TONY-01", "name": "主 Grok 独立复审（兼托尼总监）", "dept": "独立审核", "domain": "security", "mailbox": "10xxrdmw@mail.grokbot.com", "reports_to": "HQ"}
+  ]
+}

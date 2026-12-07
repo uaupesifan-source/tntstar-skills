@@ -1,0 +1,16 @@
+{
+  "schema_version": "1.0.0",
+  "updated": "2026-12-07",
+  "note": "八字段未齐的条目 status=pending_registration；UNKNOWN 是如实记录，不是待填占位",
+  "skills": [
+    {"name": "first-principles-advisor", "path": "skills/first-principles-advisor", "domain": "first-principles", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "技术审查完成第一轮后的推演与反驳", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "ai-enterprise-workbench-security", "path": "skills/ai-enterprise-workbench-security.md", "domain": "security", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "企业工作台安全自查", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "github-ingest", "path": "skills/github-ingest.md", "domain": "engineering", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "从仓库拉取技能并入库", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "daily-engineer-resource-scout", "path": "skills/daily-engineer-resource-scout.md", "domain": "engineering", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "每日低负载资源扫描", "success_case": "UNKNOWN", "failure_boundary": "禁止每日重复全网检索", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "domestic-resource-scout", "path": "skills/domestic-resource-scout.md", "domain": "resources", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "国内免费资源与技能采集", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "content-pipeline", "path": "skills/content-pipeline.md", "domain": "resources", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "内容产出流水线", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "DFY-17", "status": "pending_registration"},
+    {"name": "local-ops", "path": "skills/local-ops.md", "domain": "governance", "source": "DFY-17 本地运维经验", "license": "internal", "version": "UNKNOWN", "tested": "本机每日巡检实跑", "use_case": "17 Pro Max 本地运维纪律", "success_case": "2026-12-07 全天巡检与发信", "failure_boundary": "不适用其他设备", "maintainer": "DFY-17", "status": "active"},
+    {"name": "input-normalize", "path": "skills/input-normalize", "domain": "communication", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "口述归一化为任务卡", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "UNKNOWN", "status": "pending_registration"},
+    {"name": "open-source-first-review", "path": "skills/open-source-first-review", "domain": "engineering", "source": "UNKNOWN", "license": "UNKNOWN", "version": "UNKNOWN", "tested": "UNKNOWN", "use_case": "开源项目首轮审查", "success_case": "UNKNOWN", "failure_boundary": "UNKNOWN", "maintainer": "UNKNOWN", "status": "pending_registration"}
+  ]
+}

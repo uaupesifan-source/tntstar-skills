@@ -1,0 +1,7 @@
+{
+  "schema_version": "1.0.0",
+  "updated": "2026-12-07",
+  "scale": {"0": "不用", "1": "会读会改", "2": "可独立交付"},
+  "note": "行=role_id，列=skills-catalog 的 name；未评估留空对象",
+  "matrix": {}
+}
