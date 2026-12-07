@@ -10,6 +10,7 @@
 | 大飞鱼14 | 14 Pro Max 大飞鱼 | `dafeiyu@tntstar.vip` |
 | 小度、小豆 | 小豆 | 工作邮 `tonytntstar@agent.qq.com`；会议室邮 `xiaodou@tntstar.vip` |
 | 缪史、Muse、Meta Muse | Muse | 主邮 `tntmuse@agent.qq.com`；GitHub App 名 `Meta Muse AI` |
+| 60（董事长口语转写） | Muse | 2026-12-08 董事长明确更正；“60”不是小豆，材料应发 `tntmuse@agent.qq.com` |
 | Mac、笔记本、麦克斯 | Mac调度 | 调度岗位，不等于本机 Windows |
 | Windows、温总、Win 总工 | Windows总工 | 判断实际发件身份时读取邮箱矩阵 |
 | 总部、GPT总部、ChatGPT | ChatGPT总部 | 正式入口 `uaupesifan@gmail.com` |

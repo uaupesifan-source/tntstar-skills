@@ -25,5 +25,9 @@
 | GitHub App 写 403 | `Resource not accessible by integration` | 核验具体 App installation、仓库范围和重新授权 |
 | App 只有授权没有安装 | GitHub `Authorized GitHub Apps` 有名称但 `Installed GitHub Apps` 无 | 从应用使用方重新连接并完成 GitHub App installation |
 | 权限放宽仍 403 | 设置已改但旧令牌/旧授权仍生效 | 由账号主重新接受权限；最小探针写读删后才算闭环 |
+| 连接器实际使用共享所有者账号 | `login` 与岗位独立账号不一致 | 回执写 `identity_mode=shared_connector`；不得重复邀请同一所有者，也不得冒充岗位个人账号 |
 | Agent Mail 429 | 日发送达到 50 | 停止重试；按授权切换备用邮箱或请代发 |
 | 上下文丢失 | 新会话不知道任务 | 读任务卡/状态卡/最后回执，不要求重述全部历史 |
+| 交接只说“原件稍后附上” | 首条桥消息或邮件无附件、无 `MANIFEST.sha256` | 原件、清单、哈希、权威 Message-ID 同包发送后才算交接完整 |
+| 需要回执却使用 `need_reply=false` | 桥消息没有回执义务，发送方却等待回复 | 同时发正式邮件；总部写 `NOT_RECEIVED` 前按 UID/Message-ID 对账 |
+| 镜像 `stale/degraded` 被当成端口故障 | 镜像聚合状态失败，但 TCP/HTTP 实测通过 | 分栏记录镜像、TCP、HTTP 三层证据，不跨层推断 |
