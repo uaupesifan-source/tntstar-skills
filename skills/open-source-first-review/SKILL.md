@@ -1,4 +1,8 @@
 ---
+collected_by: DFY-17（大肥鱼 / 17 Pro Max）
+source_region: domestic
+collected_at: 2026-12-06
+evidence: L3
 deploy_path: skills/open-source-first-review/
 requires:
   - web search or GitHub access for evidence

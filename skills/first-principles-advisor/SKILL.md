@@ -1,4 +1,8 @@
 ---
+collected_by: DFY-17（大肥鱼 / 17 Pro Max）
+source_region: overseas
+collected_at: 2026-12-06
+evidence: L2
 name: first-principles-advisor
 description: >
   在技术审查官完成第一轮复审（开源证据 + PASS/REJECT/NEEDS_CHANGES）之后，
