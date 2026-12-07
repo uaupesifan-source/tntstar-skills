@@ -1,4 +1,8 @@
 ---
+collected_by: UNKNOWN
+source_region: domestic
+collected_at: UNKNOWN
+evidence: UNKNOWN
 deploy_path: skills/open-source-first-review/
 requires:
   - web search or GitHub access for evidence
