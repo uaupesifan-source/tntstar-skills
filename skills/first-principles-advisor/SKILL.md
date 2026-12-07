@@ -1,8 +1,9 @@
 ---
-collected_by: DFY-17（大肥鱼 / 17 Pro Max）
+collected_by: UNKNOWN（采集人待核；源头 git 2026-12-05T20:31Z 同批技能）
 source_region: overseas
 collected_at: 2026-12-06
 evidence: L2
+source_commit: 2026-12-06 04:31 CST batch；Tony 主审署名
 name: first-principles-advisor
 description: >
   在技术审查官完成第一轮复审（开源证据 + PASS/REJECT/NEEDS_CHANGES）之后，
