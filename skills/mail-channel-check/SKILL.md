@@ -1,6 +1,6 @@
 ---
 name: mail-channel-check
-version: 1.0.0
+version: 1.0.1
 source: DFY-17 自建（2026-12-08 定时同步任务实测：Gmail 认证失败、IMAP 逐封取头超时、timeout 清空 secret 三项实测所得）
 license: 内部使用（未声明对外许可）
 tested: 2026-12-08 18:0x 本机实测四步——timeout 对照（无 timeout=28 字符／有 timeout=0 字符）、全量批量取头（收件箱 320 封、已发送 182 封一次往返完成）、Gmail 登录失败如实报错、阿里邮箱命中 2 封 grok 旧信（第 132、189 封）
@@ -9,6 +9,13 @@ success_case: 2026-12-08 18:00 定时同步任务，用本技能判定「Grok �
 failure_boundary: 只能读 IMAP 可达的信箱；凭据失效、二次验证、IP 风控均会直接登录失败，此时必须报「读不到」而不是「没有」；不解密附件、不代填验证码、不改账号设置；Gmail 一侧因应用专用密码失效当前不可用
 maintainer: DFY-17（大飞鱼）；分支 worker 炼能负责迭代草案
 collected_by: DFY-17
+lane: 17 线（DFY-17 本线）
+source_region: 国内
+level: L3
+date: 2026-12-08
+quota: 不适用（内部规程，不消耗配额；仅占用本机运行时间）
+constraint: 仅限本线内部使用；须目标信箱 IMAP 可达；不代填验证码、不改账号设置、不碰附件解密
+gap: Gmail 侧应用专用密码已失效（AUTHENTICATIONFAILED），该路当前 UNKNOWN，恢复前任何「无新信」只对阿里侧成立
 ---
 
 # 邮件链路核验（mail-channel-check）
@@ -61,6 +68,17 @@ for part in dd:
 3. **认人**：命中项回到 `skills/tntstar-roster.json` 核对发件人 role_id。
 4. **判新旧**：给序号＋日期，与本岗 marker 对照，明确「新」还是「旧」。
 5. **出四字段回执**：时间／结论／数字／异常。
+
+## 归档命名（按岗位）
+
+邮件按 role_id 归档，一岗一目录，文件名带序号与日期：
+
+```
+out/mail/<ROLE_ID>/SEQ<邮件序号>_<YYYYMMDD>_<主题短名>.md
+```
+
+例：`out/mail/TONY-01/SEQ189_20261207_审批分类与长期授权回执.md`。
+只读最近 7 天；更早的可保留待批量清理，不主动删。
 
 ## 回执模板
 
