@@ -11,11 +11,11 @@
 | editing 剪辑 | 1 | 4 | 0 | 5 |
 | architecture 架构 | 2 | 0 | 0 | 2 |
 | infra 基础设施 | 2 | 1 | 0 | 3 |
-| skills 技能 | 5 | 3 | 3 | 11 |
+| skills 技能 | 5 | 4 | 9 | 18 |
 | data 数据 | 0 | 0 | 0 | 0 |
-| **合计** | **10** | **8** | **3** | **21** |
+| **合计** | **10** | **9** | **9** | **28** |
 
-> 「未定」栏为 2026-12-08 新增：3 份技能系外部推入、来源未经核实，地区只能记 UNKNOWN，不得推算成国内或海外。
+> 「未定」栏：3 份系 2026-12-08 外部推入、来源未经核实；另 6 份系 2026-12-08 Muse 内部技能（DeepSeek/Grok/Muse），地区不适用，记 UNKNOWN，不得推算成国内或海外。
 
 ## 全部条目
 
@@ -42,6 +42,13 @@
 | skills | 第一性原理顾问 first-principles-advisor | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
 | skills | 输入规范化 input-normalize | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
 | skills | 开源优先审查 open-source-first-review | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
+| skills | DeepSeek 免费模型预检 | UNKNOWN（Muse 内部技能，地区不适用） | L2 | 新增待复审 | MUSE-01 |
+| skills | Grok 先行抓取工作法 | UNKNOWN（Muse 内部技能，地区不适用） | L2 | 新增待复审 | MUSE-01 |
+| skills | Grok X 搜索 | UNKNOWN（Muse 内部技能，地区不适用） | L2 | 新增待复审 | MUSE-01 |
+| skills | Grok X 爆款发布 | UNKNOWN（Muse 内部技能，地区不适用） | L2 | 新增待复审 | MUSE-01 |
+| skills | Grok X 定时发布 | UNKNOWN（Muse 内部技能，地区不适用） | L2 | 新增待复审 | MUSE-01 |
+| skills | Gemini 免费层用法 | 海外 | L2 | 新增待复审 | MUSE-01 |
+| skills | Muse 视频与设计技能索引 | UNKNOWN（多源海外仓库索引，地区不适用） | L2 | 新增待复审 | MUSE-01 |
 
 ## 看过但不收
 
