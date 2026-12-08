@@ -11,9 +11,9 @@
 | editing 剪辑 | 1 | 4 | 0 | 5 |
 | architecture 架构 | 2 | 0 | 0 | 2 |
 | infra 基础设施 | 2 | 1 | 0 | 3 |
-| skills 技能 | 5 | 3 | 3 | 11 |
+| skills 技能 | 5 | 3 | 4 | 12 |
 | data 数据 | 0 | 0 | 0 | 0 |
-| **合计** | **10** | **8** | **3** | **21** |
+| **合计** | **10** | **8** | **4** | **22** |
 
 > 「未定」栏为 2026-12-08 新增：3 份技能系外部推入、来源未经核实，地区只能记 UNKNOWN，不得推算成国内或海外。
 
@@ -42,6 +42,7 @@
 | skills | 第一性原理顾问 first-principles-advisor | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
 | skills | 输入规范化 input-normalize | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
 | skills | 开源优先审查 open-source-first-review | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
+| skills | 智能体人格配置 agent-persona-config | UNKNOWN（自研） | L2 | 新增待复审 | MUSE-01 |
 
 ## 看过但不收
 
