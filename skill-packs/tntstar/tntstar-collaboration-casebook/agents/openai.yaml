@@ -1,0 +1,6 @@
+interface:
+  display_name: "TNTSTAR 协作案例库"
+  short_description: "归档跨岗位调度、权限、恢复与降本案例"
+  default_prompt: "Use $tntstar-collaboration-casebook to turn this collaboration record into a sanitized, evidence-backed team case."
+policy:
+  allow_implicit_invocation: true
