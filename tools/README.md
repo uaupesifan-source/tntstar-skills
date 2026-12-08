@@ -4,6 +4,7 @@
 |---|---|---|
 | `catalog_check.py` | 对账：目录实际条目 vs `CATALOG.md`，并查重复与缺署名 | `python3 tools/catalog_check.py` |
 | `skill_sync.py` | 把本仓技能同步到本地并比对：按 git blob sha 判断一致/不同/缺失，可拉取、可看厚度差 | `python3 tools/skill_sync.py [--pull] [--drift] [--json]` |
+| `skill_intelligence_daily.py` | 每日技能情报：本地台账对账、provenance 巡检、`skills/` 清单 | `python3 tools/skill_intelligence_daily.py` |
 
 ## 判定
 

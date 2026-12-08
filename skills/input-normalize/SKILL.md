@@ -1,4 +1,9 @@
 ---
+collected_by: UNKNOWN（采集人待核；源头 git 2026-12-05T20:31Z uaupesifan-source）
+source_region: domestic
+collected_at: 2026-12-06
+evidence: L3
+source_commit: 2026-12-06 04:31 CST batch；Tony 主审署名
 deploy_path: skills/input-normalize/
 requires:
   - none (pure text processing)
