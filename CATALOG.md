@@ -6,14 +6,16 @@
 
 ## 按类目统计
 
-| 类目 | 国内 | 海外 | 合计 |
-|---|---|---|---|
-| editing 剪辑 | 1 | 4 | 5 |
-| architecture 架构 | 2 | 0 | 2 |
-| infra 基础设施 | 2 | 1 | 3 |
-| skills 技能 | 4 | 3 | 7 |
-| data 数据 | 0 | 0 | 0 |
-| **合计** | **9** | **8** | **17** |
+| 类目 | 国内 | 海外 | 未定 | 合计 |
+|---|---|---|---|---|
+| editing 剪辑 | 1 | 4 | 0 | 5 |
+| architecture 架构 | 2 | 0 | 0 | 2 |
+| infra 基础设施 | 2 | 1 | 0 | 3 |
+| skills 技能 | 4 | 3 | 3 | 10 |
+| data 数据 | 0 | 0 | 0 | 0 |
+| **合计** | **9** | **8** | **3** | **20** |
+
+> 「未定」栏为 2026-12-08 新增：3 份技能系外部推入、来源未经核实，地区只能记 UNKNOWN，不得推算成国内或海外。
 
 ## 全部条目
 
@@ -36,6 +38,9 @@
 | skills | AI 企业工作台安全资源 | 海外 | L2 | 新增待去重确认 | Grok |
 | skills | 日常工程师网站资源侦察 | 海外 | L3 | 已固化本地技能 | Grok |
 | skills | 免费沙箱只读校验 SOP | 海外 | L3 | 已固化（2026-12-08 入库） | DFY-17 |
+| skills | 第一性原理顾问 first-principles-advisor | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
+| skills | 输入规范化 input-normalize | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
+| skills | 开源优先审查 open-source-first-review | UNKNOWN（外部推入、来源未核） | UNKNOWN | 未认证（外部推入、来源未核） | UNKNOWN |
 
 ## 看过但不收
 
