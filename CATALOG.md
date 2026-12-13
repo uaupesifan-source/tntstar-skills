@@ -8,12 +8,12 @@
 
 | 类目 | 国内 | 海外 | 未定 | 合计 |
 |---|---|---|---|---|
-| editing 剪辑 | 1 | 4 | 0 | 5 |
+| editing 剪辑 | 1 | 5 | 0 | 6 |
 | architecture 架构 | 2 | 0 | 0 | 2 |
 | infra 基础设施 | 2 | 1 | 0 | 3 |
 | skills 技能 | 5 | 3 | 3 | 11 |
 | data 数据 | 0 | 0 | 0 | 0 |
-| **合计** | **10** | **8** | **3** | **21** |
+| **合计** | **10** | **9** | **3** | **22** |
 
 > 「未定」栏为 2026-12-08 新增：3 份技能系外部推入、来源未经核实，地区只能记 UNKNOWN，不得推算成国内或海外。
 
@@ -26,6 +26,7 @@
 | editing | auto-editor | 海外 | L1 | 待验证 | DFY-17 |
 | editing | whisper.cpp | 海外 | L1 | 待验证 | DFY-17 |
 | editing | ffmpeg-python | 海外 | L1 | 待验证 | DFY-17 |
+| editing | Muse Video 提示词库 muse-video-prompts（Muse 专用） | 海外 | L1 | 可用待筛 | 资源大佬 |
 | architecture | 公开仓库作分发点 | 国内 | L3 | 已落地 | DFY-17 |
 | architecture | 署名与取证规则 | 国内 | L3 | 已落地 | DFY-17 |
 | infra | 腾讯云 EdgeOne Makers | 国内 | L2 | 采纳待实名 | DFY-17 |
