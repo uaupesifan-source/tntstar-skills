@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<!-- 公开脱敏增量融合候选；非生产运行原件。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>TNTSTAR 一体化监控审批面板</title>
+<style>
+  :root{
+    --bg:#0f1115; --card:#171a21; --line:#2a2f3a; --fg:#e8ecf1; --dim:#9aa4b2;
+    --warn:#ff8a00; --warn-bg:#3a2400; --ok:#2fbf71; --no:#e5484d; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  body{padding:10px 10px calc(24px + env(safe-area-inset-bottom))}
+  h1{font-size:17px;margin:6px 0 10px;display:flex;align-items:center;gap:8px}
+  h1 .dot{width:9px;height:9px;border-radius:50%;background:var(--ok);flex:0 0 auto}
+  h1 .dot.off{background:#666}
+  h2{font-size:14px;margin:14px 0 8px;color:var(--dim);font-weight:600}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  #approve{border-color:var(--warn);background:var(--warn-bg)}
+  #approve.pulse{animation:pulse 1.6s ease-in-out infinite}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(255,138,0,.55)}50%{box-shadow:0 0 0 10px rgba(255,138,0,0)}}
+  .task-title{font-weight:700;font-size:16px;margin-bottom:4px}
+  .task-meta{color:var(--dim);font-size:13px;margin-bottom:10px}
+  .task-ins{background:#0b0d11;border:1px solid var(--line);border-radius:10px;
+    padding:8px;font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:9em;overflow:auto;margin-bottom:10px}
+  .btn-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  button{font:inherit;font-weight:800;letter-spacing:.06em;border:0;border-radius:14px;
+    min-height:64px;font-size:20px;color:#fff;width:100%;cursor:pointer}
+  button:active{transform:scale(.98)}
+  .yes{background:var(--ok)}
+  .no{background:var(--no)}
+  .ghost{background:#222833;color:var(--fg);border:1px solid var(--line);
+    font-weight:600;font-size:15px;min-height:44px;letter-spacing:0}
+  .screen-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .screen-head b{font-size:15px}
+  .badge{font-size:12px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:2px 8px}
+  .screen-box{position:relative;width:100%;aspect-ratio:16/10;background:#05070a;
+    border:1px solid var(--line);border-radius:10px;overflow:hidden}
+  .screen-box iframe{width:100%;height:100%;border:0;display:block}
+  .ph{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;
+    justify-content:center;gap:10px;color:var(--dim);font-size:14px;text-align:center;padding:14px}
+  .ph .ghost{max-width:210px}
+  .throttle{font-size:12px;color:var(--warn);min-height:16px;margin-top:6px}
+  #full{position:fixed;inset:0;background:#000;z-index:99;display:none;flex-direction:column}
+  #full.on{display:flex}
+  #full .bar{display:flex;align-items:center;justify-content:space-between;
+    padding:calc(8px + env(safe-area-inset-top)) 12px 8px;color:var(--fg);font-size:15px}
+  #full iframe{flex:1;width:100%;border:0}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th,td{text-align:left;padding:7px 4px;border-bottom:1px solid var(--line)}
+  th{color:var(--dim);font-weight:600}
+  .st{font-weight:700}
+  .st.done{color:var(--ok)} .st.failed{color:var(--no)}
+  .st.running{color:var(--accent)} .st.blocked{color:var(--warn)}
+  .muted{color:var(--dim);font-size:13px}
+  .row-btn{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px}
+  .row-btn .ghost{flex:1 1 46%}
+</style>
+</head>
+<body>
+
+<h1><span class="dot" id="live"></span> TNTSTAR 一体化监控审批面板</h1>
+<div class="row-btn" id="zoom-bar">
+  <button class="ghost" id="zoom-out" style="flex:0 0 32%">A− 缩小</button>
+  <button class="ghost" id="zoom-reset" style="flex:0 0 32%">100%</button>
+  <button class="ghost" id="zoom-in" style="flex:0 0 32%">A+ 放大</button>
+</div>
+<div class="muted" id="meta">加载中…</div>
+
+<h2>① 待审批（需你拍板）</h2>
+<div id="approve-wrap"></div>
+
+<h2>①' 双机卡点（消息桥 · 待我批复）</h2>
+<div id="cards-wrap"><div class="card"><div class="muted">加载中…</div></div></div>
+
+<h2>② Windows 主机画面（NoVNC :6080，默认只读）</h2>
+<div class="card" data-screen="win">
+  <div class="screen-head"><b>Windows 主节点</b><span class="badge" data-badge>未连接</span></div>
+  <div class="screen-box">
+    <div class="ph" data-ph>
+      <div>默认不加载画面以节省带宽</div>
+      <button class="ghost" data-connect>连接画面</button>
+    </div>
+  </div>
+  <div class="throttle" data-throttle></div>
+</div>
+
+<h2>③ Mac 主机画面（NoVNC :6081，默认只读）</h2>
+<div class="card" data-screen="mac">
+  <div class="screen-head"><b>Mac 子节点</b><span class="badge" data-badge>未连接</span></div>
+  <div class="screen-box">
+    <div class="ph" data-ph>
+      <div>默认不加载画面以节省带宽</div>
+      <button class="ghost" data-connect>连接画面</button>
+    </div>
+  </div>
+  <div class="throttle" data-throttle></div>
+</div>
+
+<h2>④ 全部任务</h2>
+<div class="card">
+  <div class="row-btn">
+    <button class="ghost" id="btn-refresh">立即刷新</button>
+    <button class="ghost" id="btn-pause">暂停轮询</button>
+  </div>
+  <table>
+    <thead><tr><th>ID</th><th>状态</th><th>标题</th><th>尝试</th></tr></thead>
+    <tbody id="tasks"><tr><td colspan="4" class="muted">加载中…</td></tr></tbody>
+  </table>
+</div>
+
+<div id="full">
+  <div class="bar"><span id="full-title">画面</span>
+    <button class="ghost" id="full-close" style="max-width:110px">关闭</button></div>
+  <iframe id="full-frame"></iframe>
+</div>
+
+<script>
+// ── 服务端注入的配置 ────────────────────────────────────────────
+const CFG = {
+  master: "__MASTER__",
+  novncWin: "__NOVNC_WIN__",
+  novncMac: "__NOVNC_MAC__",
+  token: new URLSearchParams(location.search).get("token") || ""
+};
+// ── 画面地址校正 ──────────────────────────────────────────────
+// 主节点注入的 Windows 画面上游默认是 http://127.0.0.1:6080/vnc.html。
+// 那个 127.0.0.1 是「主节点自己」—— 手机/别的电脑打开本面板时，
+// 浏览器会去连它自己的 127.0.0.1，必然一片空白。
+// 所以这里把回环地址换成「打开本页面的主机名」，谁打开就指向谁所在的那台主节点。
+function fixHost(u){
+  if (!u) return u;
+  try {
+    const x = new URL(u, location.href);
+    if (x.hostname === "127.0.0.1" || x.hostname === "localhost" || x.hostname === "0.0.0.0") {
+      return location.protocol + "//" + location.hostname + ":" + x.port + x.pathname;
+    }
+    return u;
+  } catch (e) { return u; }
+}
+const SCREENS = { win: fixHost(CFG.novncWin), mac: fixHost(CFG.novncMac) };
+const st = { win:{open:false,lastUse:0}, mac:{open:false,lastUse:0} };
+const IDLE_MS = 120000;                 // 2 分钟不查看 → 自动断开
+const VIEW_ONLY = "&view_only=1";       // 只读模式；切成可操作模式只需去掉它
+
+function headers(withJson){
+  const h = {};
+  if (withJson) h["Content-Type"] = "application/json";
+  if (CFG.token) h["X-Coord-Token"] = CFG.token;
+  return h;
+}
+function api(path){ return fetch(CFG.master + path, {headers:headers(false)}).then(r => r.json()); }
+function post(path, body){
+  return fetch(CFG.master + path, {method:"POST", headers:headers(true), body:JSON.stringify(body)})
+    .then(r => r.json());
+}
+function esc(s){
+  return String(s == null ? "" : s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+    .replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+// ── 画面：按需加载；隐藏/空闲时卸载 iframe（断开 WebSocket，真正停流量）──
+function box(kind){ return document.querySelector('[data-screen="' + kind + '"]'); }
+function note(kind, text){ box(kind).querySelector("[data-throttle]").textContent = text || ""; }
+function src(kind){ return SCREENS[kind] + "?autoconnect=1&resize=scale&reconnect=1" + VIEW_ONLY; }
+
+function connect(kind){
+  const b = box(kind), sbox = b.querySelector(".screen-box");
+  b.querySelector("[data-ph]").style.display = "none";
+  let f = sbox.querySelector("iframe");
+  if (!f){ f = document.createElement("iframe"); sbox.appendChild(f); }
+  f.src = src(kind);
+  st[kind].open = true; st[kind].lastUse = Date.now();
+  b.querySelector("[data-badge]").textContent = "已连接（只读）";
+  note(kind, "画面若一直空白，说明该机的 NoVNC 画面服务没有在跑 —— 双击桌面「网络自检修复」可查看 6080/6081 状态。");
+}
+function drop(kind, why){
+  const b = box(kind), sbox = b.querySelector(".screen-box");
+  const f = sbox.querySelector("iframe");
+  if (!f) return;
+  f.remove();
+  const ph = b.querySelector("[data-ph]");
+  ph.style.display = "flex";
+  ph.querySelector("[data-connect]").textContent = "重新连接画面";
+  st[kind].open = false;
+  b.querySelector("[data-badge]").textContent = "未连接";
+  note(kind, why);
+}
+document.querySelectorAll("[data-connect]").forEach(btn => {
+  btn.onclick = ev => { ev.stopPropagation(); connect(btn.closest("[data-screen]").dataset.screen); };
+});
+document.querySelectorAll(".screen-box").forEach(sbox => {
+  sbox.onclick = () => {
+    const kind = sbox.closest("[data-screen]").dataset.screen;
+    if (!st[kind].open){ connect(kind); return; }
+    st[kind].lastUse = Date.now();
+    document.getElementById("full-title").textContent =
+      (kind === "win" ? "Windows 主节点" : "Mac 子节点") + " · 只读";
+    document.getElementById("full-frame").src = src(kind);
+    document.getElementById("full").classList.add("on");
+  };
+});
+function closeFull(){
+  document.getElementById("full").classList.remove("on");
+  document.getElementById("full-frame").src = "about:blank";
+}
+document.getElementById("full-close").onclick = closeFull;
+document.getElementById("full").onclick = ev => { if (ev.target.id === "full") closeFull(); };
+
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden){
+    ["win","mac"].forEach(k => { if (st[k].open) drop(k, "页面已切走，画面已暂停以节省带宽"); });
+    closeFull();
+  }
+});
+setInterval(() => {
+  const now = Date.now();
+  ["win","mac"].forEach(k => {
+    if (st[k].open && now - st[k].lastUse > IDLE_MS){
+      drop(k, "长时间未查看，已自动断开（可重新连接）");
+    }
+  });
+}, 15000);
+["win","mac"].forEach(k => {
+  const el = box(k);
+  ["mousemove","touchstart","scroll"].forEach(ev =>
+    el.addEventListener(ev, () => { st[k].lastUse = Date.now(); }, {passive:true}));
+});
+
+// ── 待审批：置顶橙色 + 超大 Yes/No ───────────────────────────────
+function renderApprovals(d){
+  const wrap = document.getElementById("approve-wrap");
+  const pending = (d.subtasks || []).filter(t => t.risk === "high" && !t.approved);
+  if (!pending.length){
+    wrap.innerHTML = '<div class="card"><div class="muted">当前没有待审批任务 ✅</div></div>';
+    return;
+  }
+  wrap.innerHTML = pending.map(t =>
+    '<div class="card" id="approve" class="pulse">' +
+      '<div class="task-title">⚠️ ' + esc(t.title || t.id) + '</div>' +
+      '<div class="task-meta">子任务 ' + esc(t.id) + ' · 高危操作 · 等待你放行</div>' +
+      '<div class="task-ins">' + esc(t.instruction || "（无指令文本）") + '</div>' +
+      '<div class="btn-row">' +
+        '<button class="yes" data-approve="' + esc(t.id) + '">YES 放行</button>' +
+        '<button class="no" data-deny="' + esc(t.id) + '">NO 拒绝</button>' +
+      '</div></div>').join("");
+  wrap.querySelectorAll("[data-approve]").forEach(b => {
+    b.onclick = () => { if (confirm("确认放行该高危子任务？")) decide(b.dataset.approve, true); };
+  });
+  wrap.querySelectorAll("[data-deny]").forEach(b => {
+    b.onclick = () => { if (confirm("确认拒绝并标记失败？")) decide(b.dataset.deny, false); };
+  });
+}
+function decide(id, ok){
+  const evidence = prompt("请输入沙箱/核验证据摘要（文件、SHA256、测试结果或受控日志；不能留空）：", "");
+  if (evidence === null || !evidence.trim()) {
+    alert("未填写沙箱/核验证据，审批未提交");
+    return;
+  }
+  post("/approval-sandbox/action", {
+    subtask_id:id, approve:ok, by:"boss", sandbox_evidence:evidence.trim()
+  }).then(r => {
+    if (!r.ok) alert("操作未生效：" + (r.error || "未知错误") + (r.hint ? "\n" + r.hint : ""));
+    refresh();
+  }).catch(() => alert("请求失败：主节点不可达"));
+}
+
+// ── ①' 双机卡点：消息桥里 need_reply 的消息，一键回 1/2/3 ──────────────
+// 为什么放在面板上：老板定的远程方式是 ToDesk（不建隧道），所以"点待办"这个动作
+// 实际发生在【被遥控机器自己的浏览器】里 —— 面板必须自己就是待办入口。
+function renderCards(d){
+  const wrap = document.getElementById("cards-wrap");
+  // 卡点由服务端 /agent-pending 判定（need_reply 且同 thread 尚无更新 answer）。
+  // 不能用 /agent-inbox?for=win —— 那是"发给 win 的消息"，会漏掉 win 自己发出去的卡点。
+  const pend = d.pending || [];
+  if (!pend.length){
+    wrap.innerHTML = '<div class="card"><div class="muted">当前没有待批复的卡点 ✅</div></div>';
+    return;
+  }
+  wrap.innerHTML = pend.map(m => `
+    <div class="card" style="border-color:var(--warn);background:var(--warn-bg)">
+      <div class="task-title">⏳ #${m.msg_id} · ${esc(m.ref || "卡点")}</div>
+      <div class="task-meta">来自 ${esc(m.from)} · kind=${esc(m.kind)} · ${esc(m.ts)} · thread=${esc(m.thread)}</div>
+      <div class="task-ins">${esc(m.body)}</div>
+      <div class="btn-row">
+        <button class="yes" data-card="${m.msg_id}" data-val="1">1 允许执行</button>
+        <button class="no"  data-card="${m.msg_id}" data-val="2">2 先做别的</button>
+      </div>
+      <div class="row-btn">
+        <button class="ghost" data-card="${m.msg_id}" data-val="3">3 需我远程处理</button>
+        <button class="ghost" data-card="${m.msg_id}" data-custom="1">自定义…</button>
+      </div>
+    </div>`).join("");
+  wrap.querySelectorAll("[data-val]").forEach(b => {
+    b.onclick = () => answerCard(pend, b.dataset.card, b.dataset.val);
+  });
+  wrap.querySelectorAll("[data-custom]").forEach(b => {
+    b.onclick = () => {
+      const t = prompt("输入你的批复内容（会原样回到该 thread）：");
+      if (t !== null && t.trim() !== "") answerCard(pend, b.dataset.card, t.trim());
+    };
+  });
+}
+function answerCard(pend, msgId, text){
+  const m = pend.find(x => String(x.msg_id) === String(msgId));
+  if (!m) return;
+  // 形态与 Mac 侧控制台一致：from=mac, to=win, kind=answer, 原 thread 原样带回去，
+  // 并在 ref 里留痕"这条是老板在 Windows 面板上点的"，便于对账。
+  post("/agent-msg", {from:"mac", to:"win", kind:"answer", thread:m.thread,
+                      ref:"boss-via-win-dashboard", body:String(text)}).then(r => {
+    if (!r.ok) alert("批复发送失败：" + (r.error || "未知错误"));
+    else { alert("已批复 #" + m.msg_id + "：" + text); loadCards(); refresh(); }
+  }).catch(() => alert("请求失败：主节点不可达"));
+}
+function loadCards(){
+  // 首选 /agent-pending（v34+）；老版本主节点没有这个端点 → 降级为合并两个方向的收件箱，
+  // 客户端按同样规则（need_reply 且同 thread 无更新 answer）筛一遍。
+  api("/agent-pending").then(d => {
+    if (d && d.ok) { renderCards(d); return; }
+    throw new Error("no /agent-pending");
+  }).catch(() => {
+    Promise.all([api("/agent-inbox?for=win&after=0"), api("/agent-inbox?for=mac&after=0")])
+      .then(([a, b]) => {
+        const seen = {}, msgs = [];
+        [...(a.msgs || []), ...(b.msgs || [])].forEach(m => {
+          if (!seen[m.msg_id]) { seen[m.msg_id] = 1; msgs.push(m); }
+        });
+        const byThread = {};
+        msgs.forEach(m => { (byThread[m.thread] = byThread[m.thread] || []).push(m); });
+        renderCards({ pending: msgs.filter(m => m.need_reply === true &&
+          !(byThread[m.thread] || []).some(x => x.msg_id > m.msg_id && x.kind === "answer")) });
+      })
+      .catch(() => { document.getElementById("cards-wrap").innerHTML =
+        '<div class="card"><div class="muted">卡点读取失败：主节点不可达</div></div>'; });
+  });
+}
+
+// ── 任务状态：5 秒轮询（与画面流互不干扰）────────────────────────
+let paused = false;
+function refresh(){
+  if (paused) return;
+  api("/project-status").then(d => {
+    document.getElementById("live").className = "dot" + (d.ok ? "" : " off");
+    const p = d.progress || {};
+    document.getElementById("meta").textContent =
+      (d.project_id || "无项目") + " · " + (d.status || "-") + " · 共 " + (p.total||0) +
+      " / 完成 " + (p.done||0) + " / 运行 " + (p.running||0) + " / 阻塞 " + (p.blocked||0);
+    renderApprovals(d);
+    const rows = (d.subtasks || []).map(t =>
+      "<tr><td>" + esc(t.id) + "</td>" +
+      '<td class="st ' + esc(t.status) + '">' + esc(t.status) + "</td>" +
+      "<td>" + esc(t.title) + "</td><td>" + (t.attempts||0) + "</td></tr>").join("");
+    document.getElementById("tasks").innerHTML =
+      rows || '<tr><td colspan="4" class="muted">当前没有子任务</td></tr>';
+    const top = document.getElementById("approve");
+    if (top) top.classList.add("pulse");
+  }).catch(() => {
+    document.getElementById("live").className = "dot off";
+    document.getElementById("meta").textContent = "读取失败：主节点不可达";
+  });
+}
+document.getElementById("btn-refresh").onclick = refresh;
+document.getElementById("btn-pause").onclick = ev => {
+  paused = !paused;
+  ev.target.textContent = paused ? "继续轮询" : "暂停轮询";
+};
+setInterval(refresh, 5000);
+refresh();
+loadCards();
+setInterval(loadCards, 8000);        // 卡点与任务分开轮询，互不阻塞
+
+// ── UI 缩放（ToDesk / 远程查看时字体太小的对策）────────────────────
+// 用 Chromium 的 zoom 整页缩放：手机上可放大；在 ToDesk 里看 1080p 桌面时
+// 也能一鍵放大到舒服的大小。选择记在 localStorage，刷新后保持。
+// 默认：视口宽度 >= 900px（说明不是手机，多半是桌面/远程）时自动给到 125%。
+const ZKEY = "tntstar.dashboard.zoom";
+const ZSTEPS = [1.0, 1.15, 1.25, 1.5, 1.75, 2.0];
+let z = null;
+try { z = parseFloat(localStorage.getItem(ZKEY)); } catch (e) { z = null; }
+if (!z || !isFinite(z)) { z = (window.innerWidth >= 900) ? 1.25 : 1.0; }
+function applyZoom() {
+  document.body.style.zoom = z;
+  document.getElementById("zoom-reset").textContent = Math.round(z * 100) + "%";
+  try { localStorage.setItem(ZKEY, String(z)); } catch (e) { }
+}
+document.getElementById("zoom-in").onclick = () => {
+  const i = ZSTEPS.findIndex(v => v > z + 0.001);
+  z = (i >= 0) ? ZSTEPS[i] : ZSTEPS[ZSTEPS.length - 1];
+  applyZoom();
+};
+document.getElementById("zoom-out").onclick = () => {
+  let i = -1;
+  for (let k = ZSTEPS.length - 1; k >= 0; k--) { if (ZSTEPS[k] < z - 0.001) { i = k; break; } }
+  z = (i >= 0) ? ZSTEPS[i] : ZSTEPS[0];
+  applyZoom();
+};
+document.getElementById("zoom-reset").onclick = () => { z = 1.0; applyZoom(); };
+applyZoom();
+</script>
+</body>
+</html>
