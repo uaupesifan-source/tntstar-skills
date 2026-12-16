@@ -1,0 +1,172 @@
+{
+  "task_id": "TNTSTAR-V24-FUSION-20261217",
+  "status": "ISOLATED_CANDIDATE_TESTS_PASS",
+  "role": "Windows总工程师",
+  "created_at": "2026-12-17 Asia/Shanghai",
+  "file_count": 29,
+  "panels": {
+    "hq_v24_panel_sha256": "ABB7BBA83D247EAF62A2ADD01594D274D0903196063E43753E6097D2369069B9",
+    "phone_integration_sha256": "B3690CF480A69526BD770EFF49558E95F1FA0045CCA3CF7791348EB8A5715AD3"
+  },
+  "host": {
+    "phone_html_sha256": "6D7FA65BBF0DE39C92A983BD1DB8D438CDA0A599A78825BE2700D790258C14C0",
+    "project_master_py_sha256": "55BF527DC128F27013B0EBA58AF22410024E2A59440873B10EA875A8CC14124C"
+  },
+  "tests": {
+    "hq_panel_node": {
+      "passed": 8,
+      "failed": 0
+    },
+    "host_adapter_python": {
+      "passed": 5,
+      "failed": 0
+    },
+    "flask_routes_python": {
+      "passed": 3,
+      "failed": 0
+    },
+    "overall": "ALL_TESTS_PASS"
+  },
+  "files": [
+    {
+      "path": "docs/API-AUTH-STATUS-CONTRACT.md",
+      "bytes": 2595,
+      "sha256": "B8430B63E48140E7DF4374DC598D09A41D36F984052818BB5879994C8694FC2E"
+    },
+    {
+      "path": "docs/BROWSER-SMOKE.md",
+      "bytes": 797,
+      "sha256": "16E29334C19A16C97CFDA66433B97076FE4A2E92CF779085AD9D5E69D7B8374E"
+    },
+    {
+      "path": "docs/INTEGRATION-REPORT.md",
+      "bytes": 2769,
+      "sha256": "F8BBB413D84C2A233E47F6AA3BACF70CA9647EBA76201521C2FD645517336862"
+    },
+    {
+      "path": "docs/R2-VS-MAIN.md",
+      "bytes": 1796,
+      "sha256": "C47CFE2172085802D3FEBAD18CC41E8A0840004CDD5BE7443073E8440FFA9F64"
+    },
+    {
+      "path": "docs/REDACTION-NOTES.md",
+      "bytes": 846,
+      "sha256": "B4B4B4C86C6F0A64B64A49B9AAF57205399365E58C525DB32E1C481ACD98BE2B"
+    },
+    {
+      "path": "docs/ROLLBACK.md",
+      "bytes": 1178,
+      "sha256": "003E4FD18008349FB7D693CCF958EF0BDDFE8F116171145B0C8798506264E3E7"
+    },
+    {
+      "path": "docs/SOURCE-MAP.md",
+      "bytes": 3424,
+      "sha256": "F4E9BBB24567E65DB1DFB40676EEDCB383D590F47BAA450E7D68C65A218E93C6"
+    },
+    {
+      "path": "evidence/integration-tests.log",
+      "bytes": 2309,
+      "sha256": "0A305FCF248D78382C6EBB5FFE6420DC45D515D07D9EEC6FEA0A2F85CE89BE66"
+    },
+    {
+      "path": "evidence/README.md",
+      "bytes": 558,
+      "sha256": "2D81643BA8D7E074CEFB34FA6C3F6C4B4C4F0FF9C9F9742B5FC618D1D0B5CC98"
+    },
+    {
+      "path": "evidence/ui-smoke-desktop.png",
+      "bytes": 331737,
+      "sha256": "A6FEF0CCF92FE026D0C517B9E8C16D4D08089318A2F465C7BD80DF389EE86B38"
+    },
+    {
+      "path": "evidence/ui-smoke-mobile-panel.png",
+      "bytes": 115217,
+      "sha256": "DDC01E4A6FDF7A8B008299A57F0D96CB5EF9B6D9C73EE90D5E1294606FDC7BE6"
+    },
+    {
+      "path": "evidence/ui-smoke-mobile.png",
+      "bytes": 164403,
+      "sha256": "6CDC193322F421FF822B00A71B8CDAE07E8371D5A50D49D7F504A4952ED8014B"
+    },
+    {
+      "path": "host/dashboard.html",
+      "bytes": 19866,
+      "sha256": "D920C22C8729B23C71F392E6FF07AE7D66F3DC80745E058DAB51956376A83BD2"
+    },
+    {
+      "path": "host/phone.html",
+      "bytes": 170993,
+      "sha256": "6D7FA65BBF0DE39C92A983BD1DB8D438CDA0A599A78825BE2700D790258C14C0"
+    },
+    {
+      "path": "host/project-master.py",
+      "bytes": 324434,
+      "sha256": "55BF527DC128F27013B0EBA58AF22410024E2A59440873B10EA875A8CC14124C"
+    },
+    {
+      "path": "host/README.md",
+      "bytes": 551,
+      "sha256": "0EEB64A44B7BDAE7CD9B8E9008316E7EFF41F7093A3E3A4BADADF313086E1A81"
+    },
+    {
+      "path": "host/tntstar-phone-bells.js",
+      "bytes": 7517,
+      "sha256": "1AE8957F8ACDA3AE9BB052AA56F876B418D093A747994CFF54FAC647DF67103F"
+    },
+    {
+      "path": "host/v24-addon/demo-snapshot.json",
+      "bytes": 1197,
+      "sha256": "7561CE98795C378D0F7DC4CF51F31E2DE571D8D5985FFED75E6C8A3CB4689336"
+    },
+    {
+      "path": "host/v24-addon/v24-panel.mjs",
+      "bytes": 4020,
+      "sha256": "ABB7BBA83D247EAF62A2ADD01594D274D0903196063E43753E6097D2369069B9"
+    },
+    {
+      "path": "host/v24-addon/v24-phone-integration.mjs",
+      "bytes": 2264,
+      "sha256": "B3690CF480A69526BD770EFF49558E95F1FA0045CCA3CF7791348EB8A5715AD3"
+    },
+    {
+      "path": "host/v24_host_adapter.py",
+      "bytes": 4532,
+      "sha256": "E29DC01DA29D8150F15A48ABEB7E8CE5D8331436DD09F271F15E3C8F92537E35"
+    },
+    {
+      "path": "patches/README.md",
+      "bytes": 1131,
+      "sha256": "0812F0C14AF580A311BC49FA6BD70D1B6DA514F486CB630273D14824402CF216"
+    },
+    {
+      "path": "README.md",
+      "bytes": 2852,
+      "sha256": "F0BD3CE54A94ED8E381CE33887CC93CF43F36C62103505EC3C0EFD30C87978FC"
+    },
+    {
+      "path": "tests/README.md",
+      "bytes": 514,
+      "sha256": "8823EB29B7C7D299CFE856466DA75CD68B0044E35351C52219535615C8A1B4CD"
+    },
+    {
+      "path": "tests/run_tests.py",
+      "bytes": 1289,
+      "sha256": "41CF26FEF325F0038DCDC8FF63C63B0053012CD4F062D663CAB8762C93B114A5"
+    },
+    {
+      "path": "tests/test_flask_routes.py",
+      "bytes": 2731,
+      "sha256": "3C438BC665FBC0488301825FFBBA6CDF889F60241E0492790685EAE31CCB8ED5"
+    },
+    {
+      "path": "tests/test_host_snapshot.py",
+      "bytes": 3049,
+      "sha256": "A2B49C17358977F77063DA75549D23A90BFC44345CDBFBF3D3983D66434DDFB9"
+    },
+    {
+      "path": "tests/test_panel.mjs",
+      "bytes": 3497,
+      "sha256": "47309F63C9487BE65D34CD0C4782CBB8ABC9819D393B930C23A90700F87AF2B0"
+    }
+  ]
+}

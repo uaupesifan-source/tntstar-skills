@@ -1,0 +1,48 @@
+
+===== node: HQ addon panel tests (8) | exit=0 =====
+✔ projection excludes private fields and keeps canonical IDs (0.814ms)
+✔ reject wrong origin mode, bad approval, corrupt policy and duplicate IDs (0.3225ms)
+✔ do not overwrite original interface (0.1995ms)
+✔ three logical host slots and unmount preserve surrounding UI (0.4537ms)
+✔ reject failed read; no stale data or error detail leak (0.1858ms)
+✔ out of order responses never roll back current view (0.1676ms)
+✔ dispose invalidates pending reads (0.1253ms)
+✔ literal untrusted data is text only (0.1418ms)
+ℹ tests 8
+ℹ suites 0
+ℹ pass 8
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 83.979
+
+===== python: host adapter/redaction tests | exit=0 =====
+test_asset_allowlist_is_closed (__main__.HostAdapterTests.test_asset_allowlist_is_closed) ... ok
+test_demo_snapshot_projection_is_strictly_allowlisted (__main__.HostAdapterTests.test_demo_snapshot_projection_is_strictly_allowlisted) ... ok
+test_patched_phone_keeps_original_surfaces_and_adds_slot (__main__.HostAdapterTests.test_patched_phone_keeps_original_surfaces_and_adds_slot) ... ok
+test_public_copy_uses_documented_placeholders (__main__.HostAdapterTests.test_public_copy_uses_documented_placeholders) ... ok
+test_rejects_production_mode_and_unsafe_payload (__main__.HostAdapterTests.test_rejects_production_mode_and_unsafe_payload) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.109s
+
+OK
+
+===== python: patched Flask routes tests | exit=0 =====
+test_addon_assets_are_allowlisted_and_served_as_javascript (__main__.FlaskRouteTests.test_addon_assets_are_allowlisted_and_served_as_javascript) ... ok
+test_phone_route_contains_explicit_empty_slot_and_module (__main__.FlaskRouteTests.test_phone_route_contains_explicit_empty_slot_and_module) ... ok
+test_snapshot_requires_token_when_coord_token_enabled (__main__.FlaskRouteTests.test_snapshot_requires_token_when_coord_token_enabled) ... ok
+
+----------------------------------------------------------------------
+Ran 3 tests in 0.317s
+
+OK
+
+===== node: syntax check panel | exit=0 =====
+
+===== node: syntax check integration | exit=0 =====
+
+===== python: syntax check host server | exit=0 =====
+
+ALL_TESTS_PASS
