@@ -1,0 +1,74 @@
+{
+  "mode": "ISOLATED_TEST_ONLY",
+  "approval_entry": "MAIN-GROK",
+  "parent_task": "TNTSTAR-V24-FUSION-20261217",
+  "roles": [
+    {
+      "id": "HQ",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "MAIN-GROK",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "TONY-01",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "MAC-01",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "WIN-01",
+      "status": "TEST_ONLINE"
+    },
+    {
+      "id": "CURSOR",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "MUSE",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "XIAODOU",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "DFY-17",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "DFY-14",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "HQ-DOT",
+      "status": "NOT_CONNECTED"
+    },
+    {
+      "id": "COE",
+      "status": "NOT_CONNECTED"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "TEST-DEMO-001",
+      "owner": "WIN-01",
+      "status": "DONE",
+      "version": 6
+    }
+  ],
+  "meetings": [
+    {
+      "id": 1
+    }
+  ],
+  "policy": {
+    "spent": 120,
+    "reserved": 0,
+    "failures": 0,
+    "stopped": 0
+  }
+}

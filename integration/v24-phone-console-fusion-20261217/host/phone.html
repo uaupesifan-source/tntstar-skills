@@ -1,0 +1,3290 @@
+<!DOCTYPE html>
+<!-- 公开脱敏增量融合候选；非生产运行原件。原始文件保留在私有仓。 -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#0f1115">
+<title>TNTSTAR 手机控制台</title>
+<style>
+  :root{
+    --bg:#0b0d12; --card:#171a21; --line:#262b36; --fg:#e9edf3; --dim:#98a2b3;
+    --ok:#22c55e; --no:#e5484d; --warn:#ff8a00; --warnbg:#3a2400; --accent:#3b82f6;
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0;background:var(--bg);color:var(--fg);
+    font:16px/1.5 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif}
+  body{padding:12px 12px calc(76px + env(safe-area-inset-bottom))}
+  h1{font-size:17px;margin:2px 0 12px;font-weight:700}
+  .muted{color:var(--dim);font-size:13px}
+
+  /* ── 三头像区（像微信/抖音：头像 + 红点 + 在线泡泡）── */
+  .avatars{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-bottom:14px}
+  .room-roster{display:flex;gap:8px;overflow-x:auto;padding:2px 0 10px;margin-bottom:4px;
+    scrollbar-width:none}
+  .room-roster::-webkit-scrollbar{display:none}
+  .seat{flex:0 0 104px;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:9px 10px;min-height:62px}
+  .seat .sn{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:700}
+  .seat .sd{width:9px;height:9px;border-radius:50%;background:#586174;flex:0 0 9px}
+  .seat.on{border-color:rgba(34,197,94,.48)}
+  .seat.on .sd{background:var(--ok);box-shadow:0 0 0 3px rgba(34,197,94,.16)}
+  .seat.wait{border-color:rgba(255,138,0,.42)}
+  .seat.wait .sd{background:var(--warn)}
+  .seat .ss{font-size:11px;color:var(--dim);margin:5px 0 0 16px;line-height:1.35}
+  .av{position:relative;background:var(--card);border:1px solid var(--line);border-radius:16px;
+    padding:12px 6px 10px;text-align:center;cursor:pointer}
+  .av:active{transform:scale(.98)}
+  .av .ring{position:relative;width:64px;height:64px;margin:0 auto 8px;border-radius:50%;
+    display:flex;align-items:center;justify-content:center;font-size:28px;
+    background:linear-gradient(135deg,#243049,#3a2f4f)}
+  .av.win .ring{background:linear-gradient(135deg,#123055,#0d4f6b)}
+  .av.mac .ring{background:linear-gradient(135deg,#3a2450,#5b2a4a)}
+  .av.room .ring{background:linear-gradient(135deg,#2b2b2b,#3d3d3d)}
+  .av.busy .ring{box-shadow:0 0 0 3px var(--ok)}          /* 工作中 = 绿圈（抖音样式） */
+  .av .dot{position:absolute;right:4px;bottom:4px;width:12px;height:12px;border-radius:50%;
+    background:#555;border:2px solid var(--card)}
+  .av.online .dot{background:var(--ok)}                    /* 在线但空闲 = 纯绿泡泡 */
+  .av .badge{position:absolute;right:2px;top:2px;min-width:20px;height:20px;border-radius:10px;
+    background:var(--no);color:#fff;font-size:12px;line-height:20px;padding:0 6px;font-weight:700}
+  .av .nm{font-size:13px;font-weight:600}
+  .av .st{font-size:11px;color:var(--dim);margin-top:2px}
+
+  .tabbar{position:fixed;left:0;right:0;bottom:0;display:grid;grid-template-columns:repeat(5,1fr);
+    background:#12151c;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .tabbar button{background:none;border:0;color:var(--dim);font:inherit;font-size:13px;
+    padding:10px 0;min-height:56px;font-weight:600}
+  .tabbar button.on{color:var(--accent)}
+  .tabbar .rd{display:inline-block;min-width:16px;height:16px;border-radius:8px;background:var(--no);
+    color:#fff;font-size:11px;line-height:16px;padding:0 4px;margin-left:4px;vertical-align:top}
+
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+  .card.warn{border-color:var(--warn);background:var(--warnbg)}
+  .ttl{font-weight:700;font-size:15px;margin-bottom:4px}
+  .meta{color:var(--dim);font-size:12px;margin-bottom:8px}
+  .body{background:#0b0d11;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:13px;
+    white-space:pre-wrap;word-break:break-word;max-height:11em;overflow:auto;margin-bottom:10px}
+  .row2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .row3{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  button.b{font:inherit;font-weight:800;border:0;border-radius:12px;min-height:60px;font-size:18px;
+    color:#fff;width:100%;cursor:pointer}
+  button.b:active{transform:scale(.98)}
+  .yes{background:var(--ok)} .no{background:var(--no)}
+  .g{background:#232a36;color:var(--fg);border:1px solid var(--line);font-weight:600;
+    font-size:15px;min-height:44px;border-radius:12px;width:100%}
+  .msg{display:flex;gap:8px;margin-bottom:10px}
+  .msg .who{flex:0 0 40px;height:40px;border-radius:50%;display:flex;align-items:center;
+    justify-content:center;font-size:20px;background:#243049}
+  .msg.mac .who{background:#3a2450}
+  .msg .bub{flex:1;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px}
+  .mh{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+  .mh-av{font-size:18px;line-height:1}
+  .mh-name{font-weight:700}
+  .mh-title{font-size:11px;color:var(--dim);border:1px solid var(--line);border-radius:999px;padding:1px 6px}
+  .mh-status{font-size:11px;font-weight:700;border-radius:999px;padding:1px 6px}
+  .mh-status.pass{color:#bff5cf;background:rgba(34,197,94,.18)}
+  .mh-status.fail{color:#ffc9c9;background:rgba(239,68,68,.18)}
+  .mh-status.pending{color:#ffe6bf;background:rgba(245,158,11,.18)}
+  .mh-ts{margin-left:auto;font-size:11px;color:var(--dim)}
+  .mh-route{font-size:12px;color:var(--dim);margin-top:4px;line-height:1.5}
+  .mh-id{font-size:11px;color:var(--dim);margin-top:2px;word-break:break-all}
+  .msg .h{font-size:12px;color:var(--dim);margin-bottom:4px}
+  .msg .t{font-size:13px;white-space:pre-wrap;word-break:break-word;max-height:7em;overflow:auto}
+  textarea,input{width:100%;background:#0b0d11;color:var(--fg);border:1px solid var(--line);
+    border-radius:10px;padding:10px;font:inherit;font-size:15px}
+  textarea{min-height:88px;resize:vertical}
+  select{width:100%;background:#0b0d11;color:var(--fg);border:1px solid var(--line);
+    border-radius:10px;padding:10px;font:inherit;font-size:15px}
+  .voice-hold{width:100%;min-height:72px;border:1px solid #3f83f8;border-radius:16px;
+    background:linear-gradient(135deg,#164fae,#243b86);color:#fff;font-size:19px;font-weight:800;
+    touch-action:none;user-select:none;-webkit-user-select:none}
+  .voice-hold.recording{background:linear-gradient(135deg,#c62828,#e5484d);
+    box-shadow:0 0 0 4px rgba(229,72,77,.22);transform:scale(.99)}
+  .voice-hold:disabled{opacity:.5}
+  .voice-meter{height:12px;border-radius:999px;background:#090b0f;border:1px solid var(--line);
+    overflow:hidden;margin-top:9px}
+  .voice-meter span{display:block;width:0;height:100%;border-radius:999px;
+    background:linear-gradient(90deg,#22c55e,#eab308,#e5484d);transition:width .08s linear}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  td{padding:7px 4px;border-bottom:1px solid var(--line)}
+  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.6);display:none;z-index:50;
+    align-items:flex-end}
+  .sheet.on{display:flex}
+  .sheet .inner{background:var(--bg);width:100%;max-height:86vh;overflow:auto;
+    border-radius:18px 18px 0 0;padding:14px 14px calc(20px + env(safe-area-inset-bottom))}
+  .sheet h2{font-size:16px;margin:2px 0 10px}
+
+  /* 阅读位置锁定：有新内容时的提示条 + 回顶按钮（老板 2026-10-12：读到一半不能被刷新拽回首行） */
+  #readpill{position:fixed;left:50%;transform:translateX(-50%);
+    bottom:calc(74px + env(safe-area-inset-bottom));z-index:60;display:none;
+    background:#1565c0;color:#fff;border:0;border-radius:999px;padding:9px 16px;
+    font-size:13px;font-weight:600;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #readpill.on{display:inline-block}
+  #backtop{position:fixed;right:14px;bottom:calc(74px + env(safe-area-inset-bottom));
+    z-index:60;display:none;width:42px;height:42px;border-radius:50%;
+    background:rgba(40,46,58,.92);color:#e9edf3;border:1px solid #39414f;
+    font-size:18px;line-height:1;box-shadow:0 6px 18px rgba(0,0,0,.45)}
+  #backtop.on{display:block}
+
+  /* ── 2026-11-02 手机控制台视觉与信息层级升级 ─────────────────────── */
+  :root{
+    --bg:#07111f; --card:#0e1c2e; --card2:#12243a; --line:#203750;
+    --fg:#f4f7fb; --dim:#9db0c7; --ok:#36d399; --no:#ff667a;
+    --warn:#ffb454; --warnbg:#2a210f; --accent:#5bbcff;
+  }
+  html{background:var(--bg)}
+  body{
+    width:min(100%,1180px);margin:0 auto;padding:10px 12px calc(82px + env(safe-area-inset-bottom));
+    background:var(--bg);color:var(--fg);
+  }
+  h1{font-size:22px;letter-spacing:-.02em;line-height:1.2;margin:4px 0 8px;
+    display:flex;align-items:center;justify-content:space-between;gap:12px}
+  #head-last-heartbeat{font-size:10px;letter-spacing:.03em;
+    color:var(--dim);border:1px solid var(--line);padding:4px 7px;border-radius:999px;
+    font-weight:700;white-space:nowrap}
+  #head .head-title{min-width:0;white-space:nowrap}
+  #head-last-heartbeat.on{color:#8ff0c8;border-color:rgba(54,211,153,.35)}
+  #head-last-heartbeat.degraded{color:#ffd394;border-color:rgba(255,180,84,.42)}
+  #head-last-heartbeat.offline{color:#ffabb5;border-color:rgba(255,102,122,.42)}
+  #meta{
+    display:block;background:var(--card);border:1px solid var(--line);border-radius:12px;
+    padding:9px 11px;margin-bottom:10px;color:var(--dim);font-size:12px;line-height:1.45;
+  }
+  .room-roster{
+    display:grid;grid-template-columns:repeat(6,minmax(112px,1fr));gap:8px;
+    overflow:visible;scrollbar-width:none;padding:0;margin:0 0 12px;
+  }
+  .seat{
+    flex:none;min-height:78px;background:var(--card);border:0;border-radius:14px;
+    padding:11px;display:flex;flex-direction:column;justify-content:space-between;
+  }
+  .seat .sn{font-size:12px;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .seat .ss{margin:5px 0 0;font-size:10px;line-height:1.35;color:var(--dim)}
+  .seat.on{background:#102b2a}
+  .seat.wait{background:#2b2415}
+  .seat.on .sd{box-shadow:none}
+  .avatars{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-bottom:12px}
+  .av{
+    display:grid;grid-template-columns:52px minmax(0,1fr);grid-template-rows:auto auto;
+    column-gap:11px;align-content:center;align-items:center;text-align:left;
+    min-height:86px;padding:12px;border:0;border-radius:16px;background:var(--card);
+    transition:transform .16s ease,background .16s ease;
+  }
+  .av:hover{background:var(--card2)}
+  .av:active{transform:translateY(1px)}
+  .av:focus-visible,button:focus-visible,a:focus-visible,select:focus-visible,textarea:focus-visible{
+    outline:2px solid var(--accent);outline-offset:2px
+  }
+  .av .ring{
+    grid-column:1;grid-row:1 / span 2;width:52px;height:52px;margin:0;
+    background:#152d46;font-size:24px;border-radius:15px
+  }
+  .av.win .ring{background:#123b58}
+  .av.mac .ring{background:#33304f}
+  .av.room .ring{background:#27382f}
+  .av .dot{right:-2px;bottom:-2px;width:11px;height:11px}
+  .av .badge{right:-5px;top:-5px}
+  .av .nm{grid-column:2;grid-row:1;align-self:end;font-size:14px;line-height:1.25}
+  .av .st{grid-column:2;grid-row:2;align-self:start;margin:1px 0 0;font-size:11px;line-height:1.35}
+  #chg{
+    display:none;margin:0 0 12px!important;max-height:270px;overflow:auto;
+    border:1px solid var(--line)!important;border-radius:14px;padding:12px!important;
+    background:var(--card)!important;color:var(--fg)!important;font-size:12px
+  }
+  #chg a{color:#8dcaff}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+  .card.warn{border:0;background:var(--warnbg);box-shadow:inset 3px 0 0 var(--warn)}
+  .card p{margin:.45em 0}
+  .ttl{font-size:16px;line-height:1.35;margin-bottom:6px;letter-spacing:-.01em}
+  .meta{font-size:11.5px;line-height:1.5;color:var(--dim);margin-bottom:10px}
+  .body{background:#081423;border:0;border-radius:12px;padding:11px;font-size:13px;max-height:15em}
+  button.b{border-radius:13px;min-height:48px;font-size:15px;font-weight:750;transition:filter .16s ease,transform .16s ease}
+  .g{border:0;background:#1a3149;border-radius:12px;min-height:46px}
+  .row3{gap:8px}
+  .tabbar{
+    left:50%;right:auto;transform:translateX(-50%);width:min(100%,1180px);
+    grid-template-columns:repeat(6,minmax(0,1fr));background:#091625;
+    border-top:1px solid var(--line);border-radius:18px 18px 0 0;overflow:hidden;
+  }
+  .tabbar button{font-size:12px;min-height:58px;padding:8px 2px}
+  .tabbar button.on{color:var(--accent);background:#0f2238}
+  #readpill,#backtop{bottom:calc(72px + env(safe-area-inset-bottom))}
+  #totop{display:none!important}
+  .msg .bub{border:0;background:var(--card)}
+  textarea,input,select{border:1px solid var(--line);background:#081423;border-radius:12px}
+  @keyframes tntPulse{50%{opacity:.45}}
+  .seat.on .sd{animation:tntPulse 2.4s ease-in-out infinite}
+  @media(max-width:760px){
+    body{padding:8px 10px calc(78px + env(safe-area-inset-bottom))}
+    h1{font-size:18px;gap:8px}
+    #head-last-heartbeat{font-size:9px;padding:3px 6px}
+    .room-roster{
+      grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:78%;
+      overflow-x:auto;scroll-snap-type:x mandatory;margin:0 -10px 10px;padding:0 10px 4px;
+    }
+    .seat{scroll-snap-align:start;min-height:72px;padding:10px}
+    .avatars{gap:7px;margin-bottom:10px}
+    .av{display:flex;flex-direction:column;text-align:center;min-height:112px;padding:10px 5px;border-radius:14px}
+    .av .ring{width:42px;height:42px;margin:0 auto 7px;font-size:20px;border-radius:13px}
+    .av .nm{font-size:12px;line-height:1.25}
+    .av .st{font-size:10px;margin-top:2px}
+    .card{padding:12px;border-radius:14px}
+    .ttl{font-size:15px}
+    .tabbar{width:100%;border-radius:16px 16px 0 0;grid-template-columns:repeat(6,minmax(0,1fr))}
+    .tabbar button{font-size:11px;min-height:56px}
+    #chg{max-height:230px}
+  }
+  @media(prefers-reduced-motion:reduce){
+    *,*::before,*::after{animation-duration:.001ms!important;animation-iteration-count:1!important;
+      scroll-behavior:auto!important;transition-duration:.001ms!important}
+  }
+  .ops-grid{display:grid;grid-template-columns:minmax(0,.92fr) minmax(0,1.45fr);gap:10px;margin-bottom:12px}
+  .ops-card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;min-width:0}
+  .ops-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:9px}
+  .ops-title{font-size:15px;font-weight:750;letter-spacing:-.01em}
+  .ops-pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:3px 8px;
+    font-size:11px;font-weight:700;white-space:nowrap;background:#27384b;color:var(--dim)}
+  .ops-pill.on{background:rgba(54,211,153,.16);color:#8ff0c8}
+  .ops-pill.warn{background:rgba(255,180,84,.16);color:#ffd394}
+  .ops-pill.off{background:rgba(255,102,122,.16);color:#ffabb5}
+  .ops-pill .dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+  .ops-kv{display:grid;grid-template-columns:68px minmax(0,1fr);gap:5px 9px;font-size:12px;line-height:1.45}
+  .ops-kv .k{color:var(--dim)}
+  .ops-kv .v{min-width:0;word-break:break-word}
+  .ops-link{display:inline-flex;margin-top:10px;color:var(--accent);font-size:12px;font-weight:650;
+    text-decoration:none;border-bottom:1px dashed rgba(91,188,255,.45)}
+  .worker-table-wrap{overflow-x:auto}
+  .worker-table{min-width:570px}
+  .worker-table th{text-align:left;color:var(--dim);font-size:10.5px;font-weight:650;
+    padding:0 7px 7px;border-bottom:1px solid var(--line);white-space:nowrap}
+  .worker-table td{font-size:11.5px;padding:8px 7px;vertical-align:top;word-break:break-word}
+  .worker-table tr:last-child td{border-bottom:0}
+  .pending-summary{
+    display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;
+    overflow:hidden;text-overflow:ellipsis;white-space:normal;
+    background:#081423;border-radius:12px;padding:10px 11px;
+    font-size:13px;line-height:1.45;margin-bottom:10px;
+  }
+  .pending-card .row2 button.b{min-height:44px;font-size:14px}
+  .worker-status{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:2px 7px;
+    font-size:10.5px;background:#27384b;white-space:nowrap}
+  .worker-status.on{background:rgba(54,211,153,.16);color:#8ff0c8}
+  .worker-status.busy{background:rgba(91,188,255,.16);color:#9edcff}
+  .worker-status.off{background:rgba(255,102,122,.16);color:#ffabb5}
+  .ops-empty{color:var(--dim);font-size:12px;padding:7px 0}
+  @media(max-width:760px){.ops-grid{grid-template-columns:1fr;gap:9px}.ops-card{padding:12px}.worker-table{min-width:540px}}
+</style>
+<script id="phone-state-machine">
+(function(root){
+  "use strict";
+  const pendingActions = Object.freeze(["允许", "拒绝"]);
+  const MUSE_POLL_INTERVAL_MS = 8000;
+
+  function heartbeatAge(muse, nowMs){
+    const rawAge = muse && muse.heartbeat_age_seconds;
+    const direct = (rawAge === null || rawAge === undefined || rawAge === "")
+      ? NaN : Number(rawAge);
+    if(Number.isFinite(direct) && direct >= 0) return direct;
+    const raw = muse && muse.heartbeat_at;
+    if(!raw) return null;
+    const stamp = Date.parse(String(raw));
+    if(!Number.isFinite(stamp)) return null;
+    return Math.max(0, ((Number.isFinite(nowMs) ? nowMs : Date.now()) - stamp) / 1000);
+  }
+
+  function deriveMuseState(muse, nowMs){
+    const m = muse || {};
+    if(m.error || (m.online === false && Number(m.http_status) !== 200)){
+      return { code: "OFFLINE", ageSeconds: heartbeatAge(m, nowMs) };
+    }
+    const age = heartbeatAge(m, nowMs);
+    if(!Number.isFinite(age)) return { code: "OFFLINE", ageSeconds: null };
+    if(age > 600) return { code: "OFFLINE", ageSeconds: age };
+    if(age > 90) return { code: "DEGRADED", ageSeconds: age };
+    return { code: "ONLINE", ageSeconds: age };
+  }
+
+  function chinaParts(value){
+    const stamp = Date.parse(String(value || ""));
+    if(!Number.isFinite(stamp)) return null;
+    const parts = new Intl.DateTimeFormat("zh-CN", {
+      timeZone: "Asia/Shanghai",
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", second: "2-digit",
+      hour12: false
+    }).formatToParts(new Date(stamp));
+    const out = {};
+    parts.forEach(function(part){ if(part.type !== "literal") out[part.type] = part.value; });
+    return out;
+  }
+
+  function topLastHeartbeat(muse){
+    const p = chinaParts(muse && muse.heartbeat_at);
+    return "最后心跳时间 · " + (p ? (p.month + "-" + p.day + " " + p.hour + ":" + p.minute) : "—");
+  }
+
+  function fullHeartbeat(muse, nowMs){
+    const p = chinaParts(muse && muse.heartbeat_at);
+    if(!p) return "—";
+    const age = heartbeatAge(muse, nowMs);
+    const ageText = !Number.isFinite(age) ? "" :
+      age < 60 ? Math.floor(age) + " 秒前" :
+      age < 3600 ? Math.floor(age / 60) + " 分钟前" :
+      Math.floor(age / 3600) + " 小时前";
+    return p.month + "-" + p.day + " " + p.hour + ":" + p.minute + ":" + p.second
+      + (ageText ? " · " + ageText : "");
+  }
+
+  function pendingSummary(message, maxLength){
+    const limit = Number.isFinite(Number(maxLength)) ? Math.max(24, Number(maxLength)) : 180;
+    const text = String(message == null ? "" : message)
+      .replace(/```[\s\S]*?```/g, " ")
+      .replace(/<[^>]*>/g, " ")
+      .replace(/[#>*_`~]+/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    return text.length > limit ? text.slice(0, Math.max(0, limit - 1)) + "…" : text;
+  }
+
+  function staticPageTestStatus(startIso, nowMs, days){
+    const totalDays = Number.isFinite(Number(days)) ? Math.max(1, Number(days)) : 15;
+    const start = Date.parse(String(startIso || ""));
+    if(!Number.isFinite(start)) return { state:"NOT_STARTED", dayIndex:0, daysRemaining:totalDays };
+    const end = start + totalDays * 86400000;
+    const now = Number.isFinite(nowMs) ? nowMs : Date.now();
+    if(now < start) return { state:"NOT_STARTED", dayIndex:0, daysRemaining:totalDays };
+    if(now >= end) return { state:"COMPLETE", dayIndex:totalDays, daysRemaining:0 };
+    return {
+      state: "RUNNING",
+      dayIndex: Math.min(totalDays, Math.floor((now - start) / 86400000) + 1),
+      daysRemaining: Math.max(0, Math.ceil((end - now) / 86400000))
+    };
+  }
+
+  root.TNTSTARPhoneState = {
+    MUSE_POLL_INTERVAL_MS: MUSE_POLL_INTERVAL_MS,
+    pendingActions: pendingActions,
+    deriveMuseState: deriveMuseState,
+    topLastHeartbeat: topLastHeartbeat,
+    fullHeartbeat: fullHeartbeat,
+    pendingSummary: pendingSummary,
+    staticPageTestStatus: staticPageTestStatus
+  };
+})(window);
+</script>
+</head>
+<body>
+
+<h1 id="head"><span class="head-title">TNTSTAR 手机控制台</span><span id="head-last-heartbeat">最后心跳时间 · —</span></h1>
+<div class="muted" id="meta">连接中…</div>
+
+<div class="room-roster" id="room-roster" aria-label="会议室六人席位与意见表决权"></div>
+<div class="avatars" id="avatars"></div>
+<div class="ops-grid" aria-label="Muse 与 Windows Worker 状态">
+  <section class="ops-card" id="muse-status-card">
+    <div class="ops-head"><div class="ops-title">Muse 状态</div><span class="ops-pill">读取中</span></div>
+    <div class="ops-empty">正在读取 Muse 接收端状态…</div>
+  </section>
+  <section class="ops-card" id="win-worker-card">
+    <div class="ops-head"><div class="ops-title">Windows Worker</div><span class="ops-pill">/state/unified</span></div>
+    <div class="ops-empty">正在读取 Worker…</div>
+  </section>
+</div>
+
+<div id="v24-addon-wrap" aria-label="V2.4 增量适配区">
+  <section id="v24-addon-slot"></section>
+</div>
+
+<div id="chg" style="display:none;margin:10px 12px;padding:10px 12px;border:1px solid #dfe3e8;border-radius:10px;background:#fbfcfe"></div>
+
+<div id="view"></div>
+
+<button id="totop" style="display:none;position:fixed;right:14px;bottom:84px;z-index:60;width:46px;height:46px;border-radius:50%;border:1px solid #cfd6dd;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.16);font-size:20px;line-height:1;cursor:pointer">⬆</button>
+
+<div class="tabbar" id="tabbar">
+  <button data-tab="todo" class="on">待办<span class="rd" id="rd-todo" style="display:none">0</span></button>
+  <button data-tab="receipt">回执<span class="rd" id="rd-open" style="display:none">0</span></button>
+  <button data-tab="flow">进展</button>
+  <button data-tab="cmd">指令</button>
+  <button data-tab="task">任务</button>
+</div>
+
+<div class="sheet" id="sheet"><div class="inner" id="sheet-inner"></div></div>
+
+<script>
+  // 2026-10-18：既能在本机 http://127.0.0.1:5100/phone 用（master=""），
+  // 也能挂在 https://hub.example.invalid/console/ 下用（master="/console"，由东京 nginx 反代回主节点）。
+  const MASTER = location.pathname.indexOf("/console") === 0 ? "/console" : "";
+  const CFG = { master: MASTER, token: new URLSearchParams(location.search).get("token") || "" };
+const AG = {
+  win:  { key:"win",  nm:"Windows 主节点", emo:"🖥️", cls:"win",  role:"首席工程师" },
+  mac:  { key:"mac",  nm:"Mac 笔记本",     emo:"💻", cls:"mac",  role:"首席工程师" },
+  room: { key:"room", nm:"会议室",         emo:"👥", cls:"room", role:"共同下发" }
+};
+let TAB = "todo", D = { pending: [], win: [], mac: [], legal: [], design: [], workers: [], project: null, bridge: null };
+// 手机控制台默认是董事长身份；Windows/Mac 总工可用 ?actor=win 或 ?actor=mac
+// 在低风险/隔离沙箱审批中操作。服务端仍会强制 L3 只能由 boss 审批。
+const APPROVAL_ACTOR = (new URLSearchParams(location.search).get("actor") || "boss").toLowerCase();
+// 老板视角的「对话 + 回执」时间线（GET /owner-feed）
+let FEED = { items: [], last_id: 0, count: 0 };
+// 手机端刚发出的消息的乐观回执（等服务端返回真实 msg_id 后由 /owner-feed 接管）
+let SENT = [];
+
+/* ══ 阅读位置锁定 v1（与笔记本迭代 s2 的 read-position-lock.js 同一套语义）══
+   老板 2026-10-12 反馈：① 读到一半绝不能被自动刷新拽回首行；② 读完最底部再回顶部；
+   ③ 迭代已完成但手机端看到的还是旧行为 —— 所以这里把三道护栏做进 /phone 本体。
+
+   护栏：① 内容指纹没变 → 完全不动 DOM（不重绘就不会丢位置）；
+         ② 内容变了但老板正在读（滚离顶部且 20 秒内动过）→ 不重绘，只挂「有新内容」提示条；
+         ③ 真重绘时：记录视口顶部那一条的文本指纹 + 偏移，重绘后按指纹找回并还原偏移。 */
+(function readLock(){
+  const view = document.getElementById("view");
+  if(!view) return;
+  const desc = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  if(!desc || !desc.set) return;
+  let lastTouch = 0, touched = false, pendingHTML = null, sig = null;
+  const nowMs = ()=>Date.now();
+  addEventListener("scroll", ()=>{ lastTouch = nowMs(); if(window.scrollY > 20) touched = true; }, {passive:true});
+  addEventListener("touchstart", ()=>{ lastTouch = nowMs(); touched = true; }, {passive:true});
+  addEventListener("touchmove", ()=>{ lastTouch = nowMs(); }, {passive:true});
+
+  const hashOf = s => { let h = 0; for(let i=0;i<s.length;i++){ h = (h*31 + s.charCodeAt(i))|0; } return h + ":" + s.length; };
+  const fpOf = el => { try { return (el.innerText||"").replace(/\s+/g," ").slice(0,60); } catch(e){ return ""; } };
+
+  function capture(){
+    const kids = view.children; if(!kids || !kids.length) return null;
+    for(let i=0;i<kids.length;i++){
+      const r = kids[i].getBoundingClientRect();
+      if(r.bottom > 8) return { fp: fpOf(kids[i]), off: Math.round(r.top) };
+    }
+    return null;
+  }
+  function restore(snap){
+    if(!snap || !snap.fp) return;
+    const kids = view.children;
+    for(let i=0;i<kids.length;i++){
+      if(fpOf(kids[i]) === snap.fp){
+        const r = kids[i].getBoundingClientRect();
+        const dy = Math.round(r.top - snap.off);
+        if(Math.abs(dy) > 2) window.scrollBy(0, dy);
+        return;
+      }
+    }
+  }
+  const reading = ()=> touched && window.scrollY > 40 && (nowMs()-lastTouch) < 20000;
+  function commit(html){
+    const snap = capture();
+    sig = hashOf(html);
+    desc.set.call(view, html);
+    restore(snap);
+  }
+
+  // ── 提示条 + 回顶按钮（懒创建，只加一次）──
+  let pill = null, top = null;
+  function els(){
+    if(!pill){
+      pill = document.createElement("button");
+      pill.id = "readpill"; pill.type = "button";
+      pill.textContent = "⬆️ 有新内容 · 点我刷新（不跳位置）";
+      pill.onclick = ()=>{ if(pendingHTML===null) return; const h = pendingHTML; pendingHTML = null; pill.classList.remove("on"); commit(h); };
+      document.body.appendChild(pill);
+      top = document.createElement("button");
+      top.id = "backtop"; top.type = "button"; top.textContent = "↑";
+      top.onclick = ()=>window.scrollTo({top:0, behavior:"smooth"});
+      document.body.appendChild(top);
+      addEventListener("scroll", ()=>{ top.classList.toggle("on", window.scrollY > 600); }, {passive:true});
+    }
+  }
+  function showPill(){ els(); if(pendingHTML!==null) pill.classList.add("on"); }
+
+  Object.defineProperty(view, "innerHTML", {
+    get(){ return desc.get.call(this); },
+    set(v){
+      const html = String(v);
+      const s = hashOf(html);
+      if(sig === s) return;                       // ① 没变 → 不碰 DOM
+      if(sig !== null && reading()){              // ② 正在读 → 只提示
+        pendingHTML = html; showPill(); return;
+      }
+      commit(html);                               // ③ 真要重绘 → 还原位置
+    }
+  });
+  // 切页签/主动操作时把门闩清掉，保证点击立刻生效
+  document.addEventListener("click", e=>{
+    const t = e.target;
+    if(t && t.closest && t.closest("#tabbar button")){ pendingHTML = null; sig = null; if(pill) pill.classList.remove("on"); }
+  }, true);
+  window.__readLock = { flush: ()=>{ pendingHTML = null; sig = null; if(pill) pill.classList.remove("on"); } };
+})();
+
+function loadFeed(){
+  return api("/owner-feed?limit=60").then(d=>{ if(d && d.ok) FEED = d; }).catch(()=>{});
+}
+function findMsg(msgId){
+  let m = D.pending.find(x=>String(x.msg_id)===String(msgId));
+  if(m) return m;
+  (FEED.items||[]).forEach(it=>(it.msgs||[]).forEach(x=>{
+    if(!m && String(x.msg_id)===String(msgId)) m=x;
+  }));
+  return m;
+}
+// 老板 2026-10-11：「笔记本让我审批的，我都不知道项目内容大概是什么了。」
+// 所以每条待批都要把"上文"带出来 —— 同 thread 里比它早的最后一条，
+// 让人一眼看出这件事是怎么来的，而不是甩一个孤零零的请求过来。
+function prevInThread(m){
+  let pool = [];
+  (FEED.items||[]).forEach(it=>{ if(it.thread === m.thread) pool = pool.concat(it.msgs||[]); });
+  if(!pool.length) pool = uniqById([...(D.win||[]), ...(D.mac||[])]).filter(x=>x.thread === m.thread);
+  const before = pool.filter(x=>x.msg_id < m.msg_id).sort((a,b)=>b.msg_id-a.msg_id);
+  return before[0] || null;
+}
+function whoLabel(m){
+  if(!m) return "未知";
+  if(m.from === "boss" || m.ref === "boss-via-phone") return "👤 项目负责人";
+  return m.from === "mac" ? "💻 Mac 工程师" : "🖥️ Windows 工程师";
+}
+
+const PEOPLE = {
+  boss: { emo:"👤", name:"项目负责人", title:"TNTSTAR 老板 · 创始人 · 最终审批人",
+          desc:"项目负责人（示例身份），TNTSTAR 老板、创始人、最终审批人" },
+  win:  { emo:"🖥️", name:"Windows 总工", title:"生产执行总负责人" },
+  mac:  { emo:"💻", name:"笔记本项目总工", title:"项目总协调 / 技术审批" },
+  room: { emo:"👥", name:"双机会议室", title:"共同下发" },
+  muse: { emo:"🕊️", name:"Muse", title:"任务治理" },
+  system:{ emo:"⚙️", name:"系统", title:"自动回执" }
+};
+function personOf(id){
+  const k = String(id || "").toLowerCase();
+  return PEOPLE[k] || { emo:"🤖", name:(k || "未知"), title:"未登记" };
+}
+function msgMeta(m){
+  const body = String((m && m.body) || "");
+  const s = personOf(m && m.from);
+  const r = personOf(m && m.to === "*" ? "room" : (m && m.to));
+  const isBossApproval = !!(m && m.from === "boss" &&
+    (m.kind === "answer" || m.ref === "boss-via-phone") &&
+    /(允许|同意|批准|通过|确认|^1\b|approve)/i.test(body));
+  const done = /^DONE\s+#\d+\s+(PASS|FAIL)/im.exec(body);
+  let status = done ? done[1].toUpperCase()
+             : (m && m.kind === "ack" ? "已收件"
+             : (m && m.need_reply ? "待批" : "待执行"));
+  let cls = status === "PASS" ? "pass" : (status === "FAIL" ? "fail" : "pending");
+  if (isBossApproval) { status = "老板已通过"; cls = "pass"; }
+  let executor = null, action = "";
+  if (m) {
+    if (m.kind === "answer") {
+      executor = isBossApproval ? { emo:"🧑", name:"老板" } : { emo:s.emo, name:s.name + " Worker" };
+      action = isBossApproval ? "审批通过 / 批复" : ("执行并回执 " + (done ? done[1].toUpperCase() : ""));
+    } else if (m.kind === "ack") {
+      executor = { emo:"⚙️", name:"系统回执" };
+      action = "收件回执";
+    } else if (m.kind === "question" || m.kind === "note" || m.kind === "task" || m.kind === "warning") {
+      executor = { emo:r.emo, name:r.name + " Worker" };
+      action = m.kind === "question" ? "下发任务 / 待执行"
+             : (m.kind === "note" ? "同步说明 / 待处理" : "执行任务");
+    }
+  }
+  return { s, r, executor, action, status, cls };
+}
+function msgHead(m){
+  const x = msgMeta(m);
+  return `<div class="mh">
+      <span class="mh-av">${x.s.emo}</span>
+      <span class="mh-name">${esc(x.s.name)}</span>
+      <span class="mh-title">${esc(x.s.title)}</span>
+      <span class="mh-status ${x.cls}">${esc(x.status)}</span>
+      <span class="mh-ts">${esc((m && m.ts) || "")}</span>
+    </div>
+    <div class="mh-route">发给 <b>${x.r.emo} ${esc(x.r.name)}</b> · 执行 <b>${x.executor ? (x.executor.emo + " " + esc(x.executor.name)) : "—"}</b> · ${esc(x.action)}</div>
+    <div class="mh-id">#${esc((m && m.msg_id) || "")} · ${esc((m && m.kind) || "")}${m && m.need_reply ? " · 待批" : ""} · ${esc((m && m.thread) || "")}</div>`;
+}
+
+function headers(json){ const h={}; if(json)h["Content-Type"]="application/json";
+  if(CFG.token)h["X-Coord-Token"]=CFG.token; return h; }
+// 2026-10-18：老板反馈「手机端数据不实时」。
+// 三个轮询本身没问题（3s/5s/8s/10s），但 GET 会被浏览器缓存，且切回前台不立刻刷新。
+// 这里统一加 cache-buster + no-store，并在 visibilitychange 时强制拉一次。
+function api(p){
+  const u = CFG.master + p + (p.indexOf('?') >= 0 ? '&' : '?') + '_t=' + Date.now();
+  return fetch(u,{headers:headers(false),cache:'no-store'}).then(r=>r.json());
+}
+function post(p,b){ return fetch(CFG.master+p,{method:"POST",headers:headers(true),body:JSON.stringify(b)}).then(r=>r.json()); }
+function esc(s){ return String(s==null?"":s).replace(/&/g,"&amp;").replace(/</g,"&lt;")
+  .replace(/>/g,"&gt;").replace(/"/g,"&quot;"); }
+function short(s,n){ s=String(s==null?"":s); return s.length>n ? s.slice(0,n)+"…" : s; }
+// ── 消息正文：默认折叠，可展开读到底 ────────────────────────────────────
+// 老板 2026-10-10 反馈：「两位工程师每次回复最下端的总结和意见……只出现顶部消息部分，
+// 我需要点开能阅读到最底部。」根因有两个，都在渲染层：
+//   一、正文被截断到 300 字 —— 后面的总结部分直接丢掉
+//   二、没有 white-space:pre-wrap —— 正文里的换行被 HTML 折叠成一行，更读不下去
+// 修法：正文【完整】放进 DOM（不丢字），用 max-height 折叠 + 一个「展开全文」按钮。
+// 这样既不丢内容，列表也不会被一条超长汇报撑爆。
+function bubbleBody(uid, text, limEm){
+  const t = String(text == null ? "" : text);
+  const lim = limEm || 7;
+  const long = t.length > 260;
+  const id = "bb-" + uid;
+  return `<div class="t" id="${id}" style="max-height:${lim}em;overflow:hidden;white-space:pre-wrap;word-break:break-word">${esc(t)}</div>`
+       + (long ? `<button class="g" data-more="${id}" data-lim="${lim}" style="margin-top:6px">▼ 展开全文（共 ${t.length} 字）</button>` : "");
+}
+// 展开/收起：直接改 max-height，不改内容，所以永远不会丢字
+document.addEventListener("click", e=>{
+  const b = e.target && e.target.closest ? e.target.closest("[data-more]") : null;
+  if(!b) return;
+  const el = document.getElementById(b.dataset.more);
+  if(!el) return;
+  const lim = parseFloat(b.dataset.lim || "7");
+  const isOpen = (el.style.maxHeight === "none");
+  el.style.maxHeight = isOpen ? (lim + "em") : "none";
+  b.textContent = isOpen ? "▼ 展开全文（共 " + el.textContent.length + " 字）" : "▲ 收起";
+});
+// 行内回执（替代原来的 alert：弹完就没，老板看不到"到底收到了没有"）
+function flash(msg, ok){
+  const el=document.getElementById("cmd-status");
+  if(el){ el.innerHTML=(ok?"✅ ":"⚠️ ")+esc(msg); el.style.color=ok?"#128a12":"#c62828"; }
+}
+// 老板发出的消息一律用 from=boss。但主节点旧版（2026-10-08.35 及以前）只认 mac|win，
+// 会回 400 bad_from_to。这里自动降级成 from=win —— 宁可署名不完美，也不能让老板的话发丢。
+// 重启主节点到新版后，第一个分支就会成功，降级逻辑自然不再触发。
+function sendBossMsg(body){
+  return post("/agent-msg", body).then(r=>{
+    if(r && !r.ok && r.error==="bad_from_to"){
+      return post("/agent-msg", Object.assign({}, body, {from:"win"}))
+        .then(r2=>Object.assign({}, r2, {_fallback:true}));
+    }
+    return r;
+  });
+}
+// 轻提示：比 alert 不打断操作，也不会像 alert 那样在连续点击时排队
+function toast(msg){
+  let t = document.getElementById("toast");
+  if(!t){
+    t = document.createElement("div");
+    t.id = "toast";
+    t.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:99;"
+      + "background:rgba(0,0,0,.82);color:#fff;padding:10px 16px;border-radius:10px;"
+      + "font-size:14px;max-width:80%;text-align:center;opacity:0;transition:opacity .2s;pointer-events:none";
+    document.body.appendChild(t);
+  }
+  t.textContent = msg;
+  t.style.opacity = "1";
+  clearTimeout(t._h);
+  t._h = setTimeout(()=>{ t.style.opacity = "0"; }, 2200);
+}
+
+// ── 连点底部「待办」两下 = 直达最新一条待批 ─────────────────────────────
+// 需求来源（老板 2026-10-10）："翻到待批项太慢，双击底部待办事项，直接跳转至需要审批页面，
+// 能更大程度提升远程老板忙时直接看到最新审批跳转。"
+// 设计取舍：**保留单击的原有行为**（切到待办列表），只有 350ms 内的第二次点击才触发跳转。
+// 这样不改变老习惯，也不会误触发。列表本身已按 msg_id 倒序（最新在最上）。
+function jumpToPending(){
+  if(TAB !== "todo"){ return; }
+  const el = document.getElementById("first-pending");
+  if(!el){
+    toast("当前没有待批复的项 ✅");
+    const v = document.getElementById("view");
+    if(v) v.scrollIntoView({behavior:"smooth", block:"start"});
+    return;
+  }
+  el.scrollIntoView({behavior:"smooth", block:"start"});
+  el.style.transition = "box-shadow .25s";
+  el.style.boxShadow = "0 0 0 3px #ff9f43";
+  setTimeout(()=>{ el.style.boxShadow = ""; }, 1800);
+  toast("已跳到最新一条待批（#" + (D.pending[0] ? D.pending[0].msg_id : "") + "）");
+}
+
+// 待批复 = need_reply 且同 thread 尚无更新的 answer（优先服务端 /agent-pending，失败则合并两个方向）
+function pendingOf(msgs){
+  const by={}; msgs.forEach(m=>{(by[m.thread]=by[m.thread]||[]).push(m)});
+  return msgs.filter(m=>m.need_reply && !(by[m.thread]||[]).some(x=>x.msg_id>m.msg_id && x.kind==="answer"));
+}
+function uniqById(msgs){ const s={},o=[]; msgs.forEach(m=>{ if(!s[m.msg_id]){s[m.msg_id]=1;o.push(m)} }); return o; }
+
+// 会议室固定六人席位。线程本身没有“成员”模型，所以这里按近实时消息与节点状态
+// 计算在席状态；不会把“已通知”冒充成“已回执”。
+const ROOM_ROLES = [
+  {key:"ceo",      name:"交付负责人·网站与交付", emo:"👤", vote:"网站建设·交付验收",
+   desc:"交付负责人，TNTSTAR 网站与交付负责人"},
+  {key:"win",      name:"Windows 总工", emo:"🖥️", vote:"1票·技术"},
+  {key:"mac",      name:"笔记本总工",    emo:"💻", vote:"1票·技术"},
+  {key:"tony",     name:"数字成员·CTO",   emo:"🌐", vote:"AI数字成员·非真人｜1票·技术复核"},
+  {key:"designer", name:"沈砚舟·设计",   emo:"🎨", vote:"1票·设计"},
+  {key:"legal",    name:"何知衡·法务",   emo:"⚖️", vote:"1票·合规否决"}
+];
+function ageMinutes(ts){
+  const n = Date.parse(String(ts||"").replace(" ","T"));
+  return Number.isFinite(n) ? (Date.now()-n)/60000 : Infinity;
+}
+function latestRoomMsg(kind){
+  const all = uniqById([...(D.win||[]), ...(D.mac||[]), ...(D.legal||[]), ...(D.design||[])])
+    .filter(m => {
+      const src = String(m.source||"");
+      const body = String(m.body||"");
+      const ref = String(m.ref||"");
+      if(kind==="legal") return src==="legal-gate" && (body.includes("何知衡") || body.includes("LEGAL-01"));
+      if(kind==="tony") return src==="tnt-tony"
+        || ref.includes("TNT-TONY")
+        || body.startsWith("1 在｜TNT 托尼");
+      if(kind==="designer") return src==="design"
+        || ref.includes("ROOM-PRESENCE-DESIGNER")
+        || body.startsWith("1 在｜沈砚舟");
+      return false;
+    })
+    .sort((a,b)=>(Number(b.msg_id)||0)-(Number(a.msg_id)||0));
+  return all[0] || null;
+}
+function roomSeatState(kind){
+  if(kind==="ceo") return {cls:"on",txt:"在席 · 当前会话"};
+  if(kind==="win" || kind==="mac"){
+    const st = statusOf(kind);
+    const last = uniqById([...(D.win||[]), ...(D.mac||[])])
+      .filter(m=>m.from===kind).sort((a,b)=>b.msg_id-a.msg_id)[0];
+    if(st.cls.includes("online")) return {cls:"on",txt:st.txt};
+    if(last && ageMinutes(last.ts)<60) return {cls:"on",txt:"在席 · 已回执"};
+    return {cls:"",txt:st.txt||"离线"};
+  }
+  const last = latestRoomMsg(kind);
+  if(kind==="tony" && D.bridge){
+    const p = D.bridge.latest || {};
+    if(D.bridge.connected){
+      const ago = Number(p.heartbeat_age_seconds);
+      const human = Number.isFinite(ago) ? ago+" 秒前" : "刚刚";
+      return {cls:"on",txt:"AI 数字成员·非真人 · 客户端已连接 · 心跳 "+human};
+    }
+    if(last && ageMinutes(last.ts)<10){
+      return {cls:"wait",txt:"AI 数字成员·非真人 · 历史回执 #"+last.msg_id+"（当前未连接）"};
+    }
+    return {cls:"wait",txt:"AI 数字成员·非真人 · 客户端未连接"};
+  }
+  if(last && ageMinutes(last.ts)<10){
+    return {cls:"wait",txt:"最近回执 · #"+last.msg_id+"（非实时）"};
+  }
+  return {cls:"wait",txt:kind==="tony"?"通道未验证 · 待本轮回执"
+    :(kind==="designer"?"已通知 · 待本轮回执":"待本轮回执")};
+}
+function renderRoomRoster(){
+  const el=document.getElementById("room-roster");
+  if(!el) return;
+  el.innerHTML=ROOM_ROLES.map(x=>{
+    const st=roomSeatState(x.key);
+    return `<div class="seat ${st.cls}" title="${esc(x.desc || x.name)}">
+      <div class="sn"><span class="sd"></span><span>${x.emo} ${esc(x.name)}</span></div>
+      <div class="ss">${esc(st.txt)} · ${esc(x.vote)}</div>
+    </div>`;
+  }).join("");
+}
+
+function load(){
+  api("/agent-pending").then(d=>{
+    if(!d||!d.ok) throw new Error("no pending api");
+    return [...(d.pending||[])];
+  }).catch(()=>Promise.all([api("/agent-inbox?for=win&after=0"),api("/agent-inbox?for=mac&after=0")])
+      .then(([a,b])=>pendingOf(uniqById([...(a.msgs||[]),...(b.msgs||[])]))))
+  .then(pend=>{ D.pending=(pend||[]).slice().sort((a,b)=>b.msg_id-a.msg_id); })
+  .catch(()=>{ D.pending=[]; });
+  Promise.all([api("/agent-inbox?for=win&after=0"),api("/agent-inbox?for=mac&after=0"),
+               api("/agent-inbox?for=legal&after=0").catch(()=>null),
+               api("/agent-inbox?for=design&after=0").catch(()=>null),
+               api("/workers"),api("/project-status"),loadFeed(),api("/health"),
+               api("/client-bridge/status").catch(()=>null),
+               api("/approval-sandbox").catch(()=>null)])
+    .then(([a,b,l,g,w,p,_f,h,bridge,sandbox])=>{
+      D.win=(a.msgs||[]); D.mac=(b.msgs||[]); D.legal=(l&&l.msgs||[]); D.design=(g&&g.msgs||[]);
+      D.workers=(w.workers||[]); D.project=p;
+      D.health = h || null;
+      D.bridge = bridge && bridge.ok ? bridge : null;
+      D.sandbox = sandbox && sandbox.ok ? sandbox : null;
+      render();
+      try{ window.dispatchEvent(new CustomEvent("tntstar:v24-refresh")); }catch(e){}
+    }).catch(()=>{ document.getElementById("meta").textContent="读取失败：主节点不可达"; });
+}
+
+function workerOf(node){ return D.workers.find(x=>x.node===node)||{}; }
+function statusOf(node){
+  const w=workerOf(node);
+  if(!w.node) return {cls:"",txt:"未知"};
+  if(w.busy) return {cls:"online busy",txt:"工作中"};
+  if(w.online) return {cls:"online",txt:"在线·空闲"};
+  return {cls:"",txt:"离线"};
+}
+// 红点：只数「需要老板才能推进的项」（卡点待批 + 高危未批）
+function cntTo(kind){
+  const pend=D.pending.filter(m=>{
+    if(kind==="room") return m.to==="*" ;           // 会议室 = 广播给两人的
+    if(kind==="win")  return m.to==="win" || m.from==="win";
+    if(kind==="mac")  return m.to==="mac" || m.from==="mac";
+    return false;
+  }).length;
+  if(kind==="win"||kind==="mac"){
+    const sbAll=(D.sandbox&&D.sandbox.items||[]);
+    const sbIds=new Set(sbAll.map(x=>String(x.id)));
+    const hi=(D.project&&D.project.subtasks||[]).filter(t=>t.risk==="high"&&!t.approved
+      && !sbIds.has(String(t.id))).length;
+    const sb=sbAll.filter(x=>!(D.project&&D.project.subtasks||[]).some(t=>String(t.id)===String(x.id)&&t.risk==="high"&&!t.approved)).length;
+    return pend + (kind==="win"?hi+sb:0);
+  }
+  return pend;
+}
+function totalTodo(){ return D.pending.length + ((D.project&&D.project.subtasks||[])
+  .filter(t=>t.risk==="high"&&!t.approved).length) + ((D.sandbox&&D.sandbox.items||[]).length); }
+
+function renderAvatars(){
+  renderRoomRoster();
+  document.getElementById("avatars").innerHTML = ["win","mac","room"].map(k=>{
+    const a=AG[k], st = k==="room" ? {cls:"",txt:"共同下发"} : statusOf(k);
+    const n=cntTo(k);
+    const nm = k==="room" ? a.nm : (workerOf(k).node ? a.nm : a.nm);
+    return `<div class="av ${a.cls} ${st.cls}" data-av="${k}">
+      <div class="ring">${a.emo}
+        ${n?`<span class="badge">${n}</span>`:""}
+        <span class="dot"></span>
+      </div>
+      <div class="nm">${esc(nm)}</div>
+      <div class="st">${esc(st.txt)}</div>
+    </div>`;
+  }).join("");
+  document.querySelectorAll("[data-av]").forEach(el=>el.onclick=()=>openAgent(el.dataset.av));
+}
+
+function approvalActorLabel(){
+  return ({boss:"董事长",win:"Windows 总工",mac:"Mac 总工"}[APPROVAL_ACTOR] || APPROVAL_ACTOR);
+}
+
+function renderApprovalSandbox(items){
+  if(!items.length) return "";
+  const color = {"L3":"#e5484d","L2":"#f59e0b","L1":"#16a34a"};
+  let h=`<div class="card" style="border-left:4px solid #7c3aed">
+    <div class="ttl">🛡️ 审批沙箱 <span class="muted">· 当前身份：${esc(approvalActorLabel())}</span></div>
+    <div class="meta">L1 普通研发 · L2 隔离沙箱 · L3 董事长决策；L2/L3 必须有沙箱或核验证据。</div>`;
+  items.forEach(it=>{
+    const level=String(it.approval_level||"L2");
+    const canApprove=(it.allowed_approvers||[]).includes(APPROVAL_ACTOR);
+    const btn=canApprove
+      ? `<div class="row2"><button class="b yes" data-sbx="${esc(it.id)}" data-ok="1">批准</button>
+         <button class="b no" data-sbx="${esc(it.id)}" data-ok="0">驳回</button></div>`
+      : `<div class="muted" style="margin-top:8px">该级别需要 ${esc((it.allowed_approvers||[]).join(" / "))} 审批，当前身份不能放行。</div>`;
+    h+=`<div class="card warn" style="border-left:3px solid ${color[level]||"#f59e0b"}">
+      <div class="ttl">${esc(level)} · ${esc(it.approval_label||"审批")} · ${esc(it.id)}</div>
+      <div class="meta">${esc(it.title||"")} · ${esc(it.reason||"")} · 当前 ${esc(it.status||"")}</div>
+      <div class="pending-summary">${esc(short(it.summary||"",180))}</div>
+      ${it.sandbox_evidence?`<div class="muted">已有证据：${esc(short(it.sandbox_evidence,120))}</div>`:""}
+      ${btn}</div>`;
+  });
+  return h+"</div>";
+}
+
+function sandboxDecision(id, approve){
+  const item=((D.sandbox&&D.sandbox.items)||[]).find(x=>String(x.id)===String(id));
+  if(!item){ toast("审批项已变化，请刷新"); return; }
+  let evidence="";
+  if(item.sandbox_required){
+    evidence=prompt("请输入沙箱/核验证据摘要（文件、哈希、测试结果或受控日志；不能留空）：","");
+    if(evidence===null || !evidence.trim()){ toast("未填写沙箱证据，审批未提交"); return; }
+    evidence=evidence.trim();
+  }
+  post("/approval-sandbox/action",{subtask_id:id,by:APPROVAL_ACTOR,approve:!!approve,sandbox_evidence:evidence})
+    .then(r=>{
+      if(!r || !r.ok){ toast("审批未生效："+((r&&r.error)||"未知")); return; }
+      toast((approve?"已批准":"已驳回")+" "+id);
+      load();
+    }).catch(e=>toast("审批请求失败："+e.message));
+}
+
+function renderTodo(){
+  const sandboxItems=(D.sandbox&&D.sandbox.items)||[];
+  const hi=((D.project&&D.project.subtasks)||[]).filter(t=>t.risk==="high"&&!t.approved
+    && !sandboxItems.some(s=>String(s.id)===String(t.id)));
+  let h="";
+  h+=`<div class="card"><div class="ttl">审批身份：${esc(approvalActorLabel())}</div>
+    <div class="meta">L1/L2 可由 Windows/Mac 总工在沙箱审批；L3 必须董事长本人审批并附沙箱证据。</div></div>`;
+  h+=renderApprovalSandbox(sandboxItems);
+  if(!D.pending.length && !hi.length && !sandboxItems.length){
+    h+='<div class="card"><div class="muted">当前没有需要你拍板的项 ✅</div></div>';
+  }
+  hi.forEach((t,i)=>{
+    const anchor = (i===0 && !D.pending.length) ? ' id="first-pending"' : '';
+    const summary = window.TNTSTARPhoneState.pendingSummary(t.instruction || "（无指令文本）", 180);
+    h+=`<div class="card warn pending-card" data-simple-pending="1"${anchor}>
+      <div class="ttl">⚠️ 高危子任务 ${esc(t.id)}</div>
+      <div class="meta">调度系统审批 · ${esc(t.title)}</div>
+      <div class="pending-summary">${esc(summary)}</div>
+      <div class="row2">
+        <button class="b yes" data-hi="${esc(t.id)}" data-ok="1">允许</button>
+        <button class="b no"  data-hi="${esc(t.id)}" data-ok="0">拒绝</button>
+      </div></div>`;
+  });
+  if(D.pending.length){
+    h+=`<div class="meta" style="margin:2px 0 8px">当前 ${D.pending.length} 条待回复 · 仅展示三行摘要</div>`;
+  }
+  D.pending.forEach((m,i)=>{
+    const anchor = (i===0) ? ' id="first-pending"' : '';
+    const proj = (D.project && D.project.project_id) ? D.project.project_id : "";
+    const summary = window.TNTSTARPhoneState.pendingSummary(m.body || "", 180);
+    h+=`<div class="card warn pending-card" data-simple-pending="1"${anchor}>
+      <div class="ttl">⏳ 待回复 · ${esc(m.ref||"（无编号）")}</div>
+      <div class="meta">${esc(whoLabel(m))} · ${esc(m.ts)}${proj?(" · "+esc(proj)):""}</div>
+      <div class="pending-summary">${esc(summary)}</div>
+      <div class="row2">
+        <button class="b yes" data-ans="${m.msg_id}" data-v="1">允许</button>
+        <button class="b no"  data-ans="${m.msg_id}" data-v="2">拒绝</button>
+      </div></div>`;
+  });
+  const v=document.getElementById("view"); v.innerHTML=h;
+  v.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>answer(b.dataset.ans,b.dataset.v));
+  v.querySelectorAll("[data-sbx]").forEach(b=>b.onclick=()=>sandboxDecision(b.dataset.sbx,b.dataset.ok==="1"));
+  v.querySelectorAll("[data-custom]").forEach(b=>b.onclick=()=>{
+    const t=prompt("输入你的批复（原样回到该 thread）：");
+    if(t!==null&&t.trim()!=="") answer(b.dataset.custom,t.trim()); });
+  v.querySelectorAll("[data-hi]").forEach(b=>b.onclick=()=>{
+    post("/approve-subtask",{subtask_id:b.dataset.hi,approve:b.dataset.ok==="1",by:"phone"})
+      .then(r=>{ if(!r.ok)alert("未生效："+(r.error||"")); load(); }); });
+  // 「看完整上下文」：跳到回执页并高亮该 thread
+  v.querySelectorAll("[data-ctx]").forEach(b=>b.onclick=()=>{
+    const th = b.dataset.ctx; if(!th) return;
+    TAB = "receipt";
+    document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on", x.dataset.tab==="receipt"));
+    render();
+    setTimeout(()=>{
+      const el = document.getElementById("th-"+th);
+      if(el){ el.scrollIntoView({behavior:"smooth", block:"start"});
+              el.style.boxShadow="0 0 0 3px #ff9f43";
+              setTimeout(()=>{ el.style.boxShadow=""; }, 1800); }
+    }, 120);
+  });
+}
+function answer(msgId,val){
+  const m=findMsg(msgId); if(!m){ alert("找不到这条（#"+msgId+"），刷新后再试"); return; }
+  // 老板的批复署名 from=boss：以前写 from=mac，等于"自己批自己"，归因是错的。
+  // to 路由回提问方，这样对方的 inbox 才能读到这条批复。
+  const back = (m.from==="mac") ? "mac" : "win";
+  sendBossMsg({from:"boss",to:back,kind:"answer",thread:m.thread,
+    ref:"boss-via-phone",body:String(val)}).then(r=>{
+      if(!r.ok){ alert("发送失败："+(r.error||"")); return; }
+      // 乐观回执：立刻贴到时间线顶部，不用等下一轮刷新
+      SENT.unshift({thread:m.thread, ref:"boss-via-phone", kind:"answer",
+                    body:String(val), ts:new Date().toLocaleString(),
+                    note:"已批复，正在生效"});
+      load(); });
+}
+
+function renderFlow(){
+  const all=uniqById([...D.win,...D.mac]).sort((a,b)=>b.msg_id-a.msg_id).slice(0,60);
+  let h="";
+  if(!all.length) h='<div class="card"><div class="muted">暂无沟通记录</div></div>';
+  all.forEach(m=>{
+    const me=(m.from==="mac"), s=personOf(m.from);
+    h+=`<div class="msg ${me?"mac":""}">
+      <div class="who" title="${esc(s.name)}">${s.emo}</div>
+      <div class="bub"><div class="h">${msgHead(m)}</div>
+        ${bubbleBody(m.msg_id, m.body, 5)}</div></div>`;
+  });
+  document.getElementById("view").innerHTML=h;
+}
+
+function renderCmd(){
+  document.getElementById("view").innerHTML=`
+    <div class="card">
+      <div class="ttl">给谁下达指令</div>
+      <div class="meta">选中后输入内容；「会议室」= 共同下发给两台（广播）</div>
+      <div class="row3">
+        <button class="g" data-to="win">🖥️ Windows 主节点</button>
+        <button class="g" data-to="mac">💻 Mac 笔记本</button>
+      </div>
+      <div class="row3"><button class="g" data-to="*">👥 会议室（两台一起）</button>
+        <button class="g" data-to="top">📋 顶层任务（进调度系统）</button></div>
+    </div>
+    <div class="card">
+      <div class="ttl">手机长按语音</div>
+      <div class="meta" id="voice-secure-hint"></div>
+      <div style="display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin-bottom:10px">
+        <select id="voice-task">
+          <option value="bilingual" selected>中文汉字 + English 自动翻译</option>
+          <option value="transcribe">只转中文汉字</option>
+          <option value="translate">只生成 English translation</option>
+        </select>
+        <label style="display:flex;align-items:center;gap:6px;white-space:nowrap">
+          <input id="voice-auto-send" type="checkbox" style="width:auto">
+          <span>识别后自动发送</span>
+        </label>
+      </div>
+      <button class="voice-hold" id="voice-hold" type="button">按住说话</button>
+      <div class="voice-meter" aria-hidden="true"><span id="voice-meter-bar"></span></div>
+      <div class="meta" id="voice-status" style="margin-top:8px;line-height:1.5">
+        提示音：按下“叮↑”后说话，松开“叮↓”表示录音结束。原始音频不留存。
+      </div>
+    </div>
+    <div class="card">
+      <div class="meta" id="cmd-to">尚未选择收件人</div>
+      <textarea id="cmd-text" placeholder="输入指令 / 问题 / 顶层任务…"></textarea>
+      <div class="row2" style="margin-top:10px">
+        <button class="b yes" id="cmd-send">发送</button>
+        <button class="g" id="cmd-clear">清空</button>
+      </div>
+      <div class="meta" id="cmd-status" style="margin-top:8px;line-height:1.5"></div>
+    </div>`;
+  let to="";
+  const setTo=(k,lbl)=>{ to=k; document.getElementById("cmd-to").textContent="收件人："+lbl; };
+  document.querySelectorAll("[data-to]").forEach(b=>b.onclick=()=>{
+    const k=b.dataset.to;
+    setTo(k, k==="win"?"Windows 主节点":k==="mac"?"Mac 笔记本":k==="*"?"会议室（广播）":"顶层任务（调度系统）");
+  });
+  document.getElementById("cmd-clear").onclick=()=>document.getElementById("cmd-text").value="";
+  (function voiceInput(){
+    const btn=document.getElementById("voice-hold");
+    const status=document.getElementById("voice-status");
+    const hint=document.getElementById("voice-secure-hint");
+    const taskSel=document.getElementById("voice-task");
+    const autoSend=document.getElementById("voice-auto-send");
+    const meter=document.getElementById("voice-meter-bar");
+    const securePhoneUrl="https://console.example.invalid/phone?v=74";
+    if(!btn) return;
+    const supported=!!(window.isSecureContext && navigator.mediaDevices &&
+      navigator.mediaDevices.getUserMedia && window.MediaRecorder);
+    if(!supported){
+      hint.innerHTML=window.isSecureContext
+        ? "当前浏览器不支持麦克风录制，请使用最新版 Safari 或 Chrome。"
+        : '当前页面不是 HTTPS。请<a href="'+securePhoneUrl+'" style="color:#6ea8ff">打开 HTTPS 语音控制台</a>。';
+    }else{
+      hint.textContent="按住录音，松开发送；识别结果先写入输入框。";
+    }
+    let held=false, starting=false, stream=null, recorder=null;
+    let recordStartedAt=0, chunks=[];
+    let audioContext=null, analyser=null, meterTimer=null;
+    let cueContext=null;
+    const setStatus=(text,color)=>{
+      status.textContent=text;
+      status.style.color=color||"var(--dim)";
+    };
+    const vibrate=(pattern)=>{ try{ if(navigator.vibrate) navigator.vibrate(pattern); }catch(e){} };
+    const playCue=(kind)=>{
+      try{
+        const AudioCtx=window.AudioContext||window.webkitAudioContext;
+        if(!AudioCtx) return;
+        if(!cueContext) cueContext=new AudioCtx();
+        cueContext.resume().catch(()=>{});
+        const now=cueContext.currentTime;
+        const osc=cueContext.createOscillator();
+        const gain=cueContext.createGain();
+        osc.type="sine";
+        if(kind==="start"){
+          osc.frequency.setValueAtTime(660,now);
+          osc.frequency.exponentialRampToValueAtTime(1060,now+0.14);
+        }else{
+          osc.frequency.setValueAtTime(820,now);
+          osc.frequency.exponentialRampToValueAtTime(520,now+0.16);
+        }
+        gain.gain.setValueAtTime(0.0001,now);
+        gain.gain.exponentialRampToValueAtTime(0.2,now+0.012);
+        gain.gain.exponentialRampToValueAtTime(0.0001,now+0.18);
+        osc.connect(gain);
+        gain.connect(cueContext.destination);
+        osc.start(now);
+        osc.stop(now+0.2);
+      }catch(e){}
+    };
+    const stopMeter=()=>{
+      if(meterTimer){ clearInterval(meterTimer); meterTimer=null; }
+      if(audioContext){ try{ audioContext.close(); }catch(e){} audioContext=null; }
+      analyser=null;
+      if(meter) meter.style.width="0%";
+    };
+    const startMeter=(mediaStream)=>{
+      stopMeter();
+      const AudioCtx=window.AudioContext||window.webkitAudioContext;
+      if(!AudioCtx) return;
+      try{
+        audioContext=new AudioCtx();
+        audioContext.resume().catch(()=>{});
+        analyser=audioContext.createAnalyser();
+        analyser.fftSize=512;
+        analyser.smoothingTimeConstant=0.72;
+        audioContext.createMediaStreamSource(mediaStream).connect(analyser);
+        const data=new Uint8Array(analyser.fftSize);
+        meterTimer=setInterval(()=>{
+          let level=0;
+          if(analyser){
+            analyser.getByteTimeDomainData(data);
+            let sum=0;
+            for(let i=0;i<data.length;i++){ const v=(data[i]-128)/128; sum+=v*v; }
+            level=Math.min(100,Math.round(Math.sqrt(sum/data.length)*420));
+          }
+          if(meter) meter.style.width=level+"%";
+          const seconds=recordStartedAt?((Date.now()-recordStartedAt)/1000).toFixed(1):"0.0";
+          const levelText=level<5?"请靠近麦克风":level<35?"正在收音":"音量良好";
+          setStatus("正在录音 "+seconds+" 秒 · "+levelText,"var(--no)");
+        },100);
+      }catch(e){ stopMeter(); }
+    };
+    const cleanup=()=>{
+      if(stream){ stream.getTracks().forEach(t=>t.stop()); stream=null; }
+      stopMeter();
+    };
+    async function uploadAudio(blob,durationMs){
+      if(!blob || blob.size<800 || durationMs<300){
+        setStatus("录音太短，请按住再说一次。","var(--warn)");
+        vibrate([20,50,20]);
+        return;
+      }
+      setStatus("上传并本地识别中…","var(--accent)");
+      try{
+        const task=taskSel.value;
+        const r=await fetch(CFG.master+"/phone/voice?task="+encodeURIComponent(task)+"&language=zh",{
+          method:"POST",
+          headers:{"Content-Type":blob.type||"application/octet-stream"},
+          body:blob
+        });
+        const data=await r.json();
+        if(!r.ok||!data.ok){
+          setStatus("识别失败："+(data.error||r.status)+
+            (data.detail?" · "+data.detail:""),"var(--no)");
+          vibrate([30,50,30]);
+          return;
+        }
+        const preview = data.text_zh
+          ? ("中文原文：\n"+(data.text_zh||"")+"\n\nEnglish translation：\n"+(data.text_en||""))
+          : (data.text||"");
+        document.getElementById("cmd-text").value=preview;
+        const translationFailed = data.translation_ok === false;
+        setStatus(
+          translationFailed
+            ? "中文识别完成，但英文翻译失败；已降级为仅中文，请检查后手动发送。"
+            : "识别完成 · "+(data.duration_seconds||0).toFixed(2)+" 秒 · "+
+              (data.elapsed_ms||0)+" ms · 请确认后发送",
+          translationFailed ? "var(--warn)" : "var(--ok)"
+        );
+        vibrate([20,40,20]);
+        if(autoSend.checked && !translationFailed){
+          if(!to){
+            setStatus("识别完成，但尚未选择收件人；请选择后手动发送。","var(--warn)");
+            return;
+          }
+          document.getElementById("cmd-send").click();
+        }
+      }catch(e){
+        setStatus("识别失败："+(e&&e.message||e),"var(--no)");
+        vibrate([30,50,30]);
+      }
+    }
+    async function start(event){
+      if(starting || recorder) return;
+      event.preventDefault();
+      vibrate(25);
+      if(!supported){
+        playCue("stop");
+        btn.classList.add("recording");
+        btn.textContent=window.isSecureContext?"请更换浏览器":"正在打开 HTTPS";
+        setStatus(
+          window.isSecureContext
+            ? "当前浏览器不支持麦克风录制，请改用最新版 Safari 或 Chrome。"
+            : "当前是 HTTP 页面，浏览器禁止调用麦克风；正在打开 HTTPS 语音控制台…",
+          "var(--no)"
+        );
+        if(!window.isSecureContext) setTimeout(()=>location.assign(securePhoneUrl),700);
+        setTimeout(()=>{ btn.classList.remove("recording"); btn.textContent="按住说话"; },1200);
+        return;
+      }
+      held=true; starting=true;
+      btn.classList.add("recording");
+      btn.textContent="录音中…松开结束";
+      playCue("start");
+      setStatus("叮↑ 已触发，正在打开麦克风…","var(--accent)");
+      try{
+        stream=await navigator.mediaDevices.getUserMedia({
+          audio:{channelCount:1,echoCancellation:true,noiseSuppression:true,autoGainControl:true}
+        });
+        if(!held){ cleanup(); btn.classList.remove("recording");
+          btn.textContent="按住说话"; setStatus("录音太短。","var(--warn)"); return; }
+        const mimeOptions=["audio/webm;codecs=opus","audio/mp4","audio/webm","audio/ogg;codecs=opus"];
+        const mime=mimeOptions.find(x=>window.MediaRecorder.isTypeSupported(x))||"";
+        recorder=mime?new MediaRecorder(stream,{mimeType:mime}):new MediaRecorder(stream);
+        chunks=[];
+        recorder.ondataavailable=ev=>{ if(ev.data&&ev.data.size) chunks.push(ev.data); };
+        recorder.onstop=()=>{
+          const durationMs=recordStartedAt?Date.now()-recordStartedAt:0;
+          const blob=new Blob(chunks,{type:recorder.mimeType||"audio/webm"});
+          recorder=null; cleanup();
+          uploadAudio(blob,durationMs);
+        };
+        recorder.start(250);
+        recordStartedAt=Date.now();
+        startMeter(stream);
+      }catch(e){
+        cleanup(); recorder=null; btn.classList.remove("recording");
+        btn.textContent="按住说话";
+        setStatus("无法使用手机麦克风："+(e&&e.message||e),"var(--no)");
+      }finally{
+        starting=false;
+      }
+    }
+    function stop(event){
+      if(event) event.preventDefault();
+      if(!held) return;
+      held=false;
+      vibrate(20);
+      btn.classList.remove("recording");
+      btn.textContent="按住说话";
+      if(recorder && recorder.state==="recording"){
+        stopMeter();
+        recorder.stop();
+        playCue("stop");
+        setStatus("叮↓ 录音结束，正在识别…","var(--accent)");
+      }else if(!recorder){
+        cleanup();
+        playCue("stop");
+      }
+    }
+    btn.addEventListener("pointerdown",start);
+    btn.addEventListener("pointerup",stop);
+    btn.addEventListener("pointercancel",stop);
+    btn.addEventListener("contextmenu",e=>e.preventDefault());
+  })();
+  document.getElementById("cmd-send").onclick=()=>{
+    const t=document.getElementById("cmd-text").value.trim();
+    if(!to){ flash("先选收件人",false); return; }
+    if(!t){ flash("内容不能为空",false); return; }
+    if(to==="top"){
+      flash("提交中…",true);
+      post("/project/create",{task:t}).then(r=>{
+        if(r&&r.ok){
+          flash("已收到，已提交顶层任务："+(r.project_id||"")+"（进度看「任务」页）",true);
+          SENT.unshift({thread:r.project_id||"", ref:"顶层任务", kind:"task",
+                        body:t, ts:new Date().toLocaleString(), note:"已进入调度系统"});
+          document.getElementById("cmd-text").value="";
+        } else flash("提交失败："+((r&&r.error)||"未知"),false);
+        load(); });
+      return;
+    }
+    // from 一律用 boss —— 以前写 win，等于把老板的话记成"Windows 工程师说的"，
+    // 于是既没有"老板说过什么"的记录，也没有回执状态。
+    const body = {from:"boss", to:to, kind:"question", body:t};
+    flash("发送中…",true);
+    sendBossMsg(body).then(r=>{
+      if(r&&r.ok){
+        flash("已收到（消息 #"+(r.msg_id||"?")+"）→ "+(to==="*"?"两台":to)
+              +"，回复会出现在「回执」页"
+              +(r._fallback?"（注意：主节点还是旧版，本次按旧格式发送；双击桌面「重启主节点」后即可署名正确）":""),true);
+        SENT.unshift({thread:r.thread||"", ref:"下达指令", kind:"question",
+                      body:t, ts:new Date().toLocaleString(),
+                      note:"已收到（#"+(r.msg_id||"?")+"），等回复"});
+        document.getElementById("cmd-text").value="";
+      } else flash("发送失败："+((r&&r.error)||"未知"),false);
+      load(); });
+  };
+}
+
+// ── 一键升级：老板在手机端点一下，主节点自己重启到磁盘上的最新版 ──────────
+// 需求来源（老板 2026-10-10）：以前每次升级都要用 ToDesk 连进来、在 Windows 桌面
+// 双击「重启主节点-最新版」再点 UAC —— 老板不想再干这个机械活。
+// 现在只要 /health 报 stale=true（磁盘比进程新），手机顶部就会出现一个提醒条，
+// 点一下即完成升级；全程不需要老板碰电脑。
+let UPGRADING = false;
+
+function renderUpgrade(){
+  const h = D.health || {};
+  const v = document.getElementById("view");
+  if(!v) return;
+  if(!h.stale){ if(!UPGRADING) return; }          // 升级中即便 stale 已清也保留进度条
+  const files = (h.stale_files||[]).join("、");
+  v.insertAdjacentHTML("afterbegin",
+    `<div class="card warn" id="upg-card">
+       <div class="ttl">🔄 主节点有新版本未生效</div>
+       <div class="meta">磁盘上更新的文件：${esc(files||"（未列出）")}<br>
+         当前进程启动于 ${esc(h.process_started_at||"")}，版本 ${esc(h.code_version||"")}</div>
+       <button class="b yes" id="btn-upgrade" style="width:100%;margin-top:8px">点我升级（自动重启，约 20 秒）</button>
+       <div class="meta" id="upg-status" style="margin-top:6px;line-height:1.5"></div>
+     </div>`);
+  const btn = document.getElementById("btn-upgrade");
+  if(btn) btn.onclick = doUpgrade;
+}
+
+function doUpgrade(){
+  if(UPGRADING) return;
+  if(!confirm("确认把主节点升级到磁盘上的最新版吗？\n\n过程约 20 秒，期间手机端会短暂连不上，之后自动恢复。")) return;
+  UPGRADING = true;
+  const st = document.getElementById("upg-status");
+  if(st) st.textContent = "正在请求重启…";
+  const btn = document.getElementById("btn-upgrade");
+  if(btn){ btn.disabled = true; btn.textContent = "升级中…"; }
+  post("/admin/restart", {confirm:true}).then(r=>{
+    if(!r || !r.ok){
+      UPGRADING = false;
+      if(btn){ btn.disabled=false; btn.textContent="点我升级（自动重启，约 20 秒）"; }
+      const msg = (r && r.error) ? (r.error + (r.hint?(" / "+r.hint):"")) : "请求失败";
+      if(st && r && (r.error==="http_404" || r.error==="not_found")){
+        // 运行中的主节点还是旧版（没有 /admin/restart）—— 鸡生蛋问题，只能再手动一次
+        st.innerHTML = "⚠️ 当前主节点版本还不支持「一键升级」。<br>"
+                     + "请最后一次双击桌面「重启主节点-最新版」—— 之后所有升级都能在手机上完成。";
+      } else if(st){
+        st.innerHTML = "⚠️ " + esc(msg);
+      }
+      return;
+    }
+    if(st) st.innerHTML = "✅ 已收到（当前版本 "+esc(r.from_version||"")+"），主节点正在重启…";
+    waitBack();
+  }).catch(()=>{
+    // 主节点在响应后 2 秒就退出了，fetch 很可能来不及读到响应体 —— 这不算失败
+    if(st) st.innerHTML = "⏳ 主节点已开始重启（连接被断开是预期的）…";
+    waitBack();
+  });
+}
+
+function waitBack(){
+  let n = 0;
+  const timer = setInterval(()=>{
+    n++;
+    const st = document.getElementById("upg-status");
+    api("/health").then(h=>{
+      if(h && h.ok && !h.stale){
+        clearInterval(timer);
+        UPGRADING = false;
+        const s2 = document.getElementById("upg-status");
+        if(s2) s2.innerHTML = "✅ 升级完成，当前版本 "+esc(h.code_version)+"（约 "+(n*3)+" 秒）";
+        setTimeout(load, 1200);
+      } else if(st){ st.textContent = "重启中… ("+(n*3)+" 秒)"; }
+    }).catch(()=>{ if(st) st.textContent = "重启中… ("+(n*3)+" 秒)"; });
+  }, 3000);
+}
+
+// 老板 2026-10-11：「两台电脑在说些什么消息框变成了两台电脑回复我的」
+// —— 原来看板把「我和工程师的往来」和「两位工程师之间的往来」混在一条时间线里，
+// 于是看起来像"两台电脑都在回复我"。现在按参与者分开，并提供筛选。
+let FEED_FILTER = "all";
+
+function threadOwner(it){
+  return (it.msgs||[]).some(m=>m.from==="boss"||m.ref==="boss-via-phone") ? "mine" : "agents";
+}
+
+function renderReceipt(){
+  const all=(FEED.items||[]);
+  const items = all.filter(it=>FEED_FILTER==="all" ? true : threadOwner(it)===FEED_FILTER);
+  const open=all.filter(it=>it.need_reply).length;
+  const mineN = all.filter(it=>threadOwner(it)==="mine").length;
+  const agN   = all.filter(it=>threadOwner(it)==="agents").length;
+  const btn = (k,label,n)=>`<button class="g" data-ff="${k}" style="margin-right:6px;`
+      + (FEED_FILTER===k?"background:#1565c0;color:#fff;border-color:#1565c0;":"")+`">${label} ${n}</button>`;
+  let h=`<div class="card"><div class="ttl">对话与回执</div>
+    <div class="meta">分成两本账：<b>你和工程师的往来</b>（你要拍板的在这里）与
+      <b>两位工程师之间的往来</b>（他们自己商量的事，通常不需要你插手）。</div>
+    <div class="row3" style="margin-top:8px;flex-wrap:wrap">
+      ${btn("all","全部",all.length)}${btn("mine","我和工程师",mineN)}${btn("agents","工程师之间",agN)}
+    </div>
+    <div class="muted" style="margin-top:6px">等你回复 ${open} 条 · 消息库 #${FEED.last_id||0}</div></div>`;
+  if(SENT.length){
+    h+=`<div class="card"><div class="ttl">刚刚发出（本地回执）</div>`;
+    SENT.slice(0,5).forEach(s=>{
+      h+=`<div class="bub" style="margin:6px 0"><div class="h">👤 项目负责人 · ${esc(s.kind)} · ${esc(s.ts)}</div>
+        <div class="t">${esc(short(s.body,200))}</div>
+        <div class="muted">✅ ${esc(s.note||"已送到主节点")}</div></div>`;
+    });
+    h+=`</div>`;
+  }
+  if(!items.length){
+    h+='<div class="card"><div class="muted">这个筛选下没有往来记录。</div></div>';
+  }
+  items.forEach(it=>{
+    const stat = it.status==="answered" ? "✅ 已回复" : "⏳ 等待回复";
+    const own = threadOwner(it)==="mine" ? "👤 项目负责人与工程师" : "🤖 工程师之间";
+    h+=`<div class="card ${it.need_reply?"warn":""}" id="th-${esc(it.thread)}">
+      <div class="ttl">${esc(it.ref||it.thread)} <span class="muted">· ${own} · ${stat} · ${it.count} 条</span></div>`;
+    (it.msgs||[]).forEach(m=>{
+      h+=`<div class="bub" style="margin:6px 0">
+        <div class="h">${msgHead(m)}</div>
+        ${bubbleBody(m.msg_id, m.body)}</div>`;
+    });
+    if(it.need_reply){
+      h+=`<div class="row2" style="margin-top:8px">
+        <button class="b yes" data-ans="${it.pending_msg_id}" data-v="1">1 允许</button>
+        <button class="b no"  data-ans="${it.pending_msg_id}" data-v="2">2 拒绝</button></div>
+      <div class="row3"><button class="g" data-ans="${it.pending_msg_id}" data-v="3">3 需我现场处理</button>
+        <button class="g" data-custom="${it.pending_msg_id}">自定义…</button></div>`;
+    }
+    h+=`</div>`;
+  });
+  const v=document.getElementById("view"); v.innerHTML=h;
+  v.querySelectorAll("[data-ff]").forEach(b=>b.onclick=()=>{ FEED_FILTER=b.dataset.ff; render(); });
+  v.querySelectorAll("[data-ans]").forEach(b=>b.onclick=()=>answer(b.dataset.ans,b.dataset.v));
+  v.querySelectorAll("[data-custom]").forEach(b=>b.onclick=()=>{
+    const t=prompt("输入你的批复（原样回到该 thread）：");
+    if(t!==null&&t.trim()!=="") answer(b.dataset.custom,t.trim()); });
+}
+
+function renderTask(){
+  const s=(D.project&&D.project.subtasks)||[];
+  const pr=D.project&&D.project.progress;
+  const staticStart = "2026-11-09T02:51:05+08:00";
+  const staticState = window.TNTSTARPhoneState.staticPageTestStatus(staticStart, Date.now(), 15);
+  const stateText = staticState.state === "RUNNING" ? "测试中"
+                  : staticState.state === "COMPLETE" ? "已完成" : "未开始";
+  const stateClass = staticState.state === "RUNNING" ? "on"
+                   : staticState.state === "COMPLETE" ? "" : "wait";
+  let h=`<div class="card static-page-test-card" id="static-page-test-card">
+    <div class="ttl">15 天测试静态页任务卡 <span class="ops-pill ${stateClass}"><span class="dot"></span>${stateText}</span></div>
+    <div class="meta">开始 11-09 02:51 · 结束 11-24 02:51</div>
+    <div class="muted">第 ${staticState.dayIndex}/15 天 · 剩余 ${staticState.daysRemaining} 天</div>
+  </div>`
+    + `<div class="card"><div class="ttl">项目总览</div>
+    <div class="meta">${esc((D.project&&D.project.project_id)||"无项目")} · ${esc((D.project&&D.project.status)||"")}</div>
+    <div class="muted">共 ${pr?pr.total:0} / 完成 ${pr?pr.done:0} / 运行 ${pr?pr.running:0} / 阻塞 ${pr?pr.blocked:0}</div></div>`;
+  h+='<div class="card"><table><tbody>';
+  s.forEach(t=>{ h+=`<tr><td>${esc(t.id)}</td><td>${esc(t.status)}</td><td>${esc(t.title)}</td></tr>`; });
+  if(!s.length) h+='<tr><td class="muted">当前没有子任务</td></tr>';
+  h+='</tbody></table></div>';
+  document.getElementById("view").innerHTML=h;
+}
+
+function render(){
+  const st=statusOf("win"), sm=statusOf("mac");
+  // 顶部这行本身也做成可点的：老板说"右上角那个按键没看到"，
+  // 那就再给一个一定在文档流里、不会被状态栏盖住、也不可能看不见的入口。
+  const nTodo = totalTodo();
+  const metaEl = document.getElementById("meta");
+  metaEl.innerHTML = `Windows：${esc(st.txt)} · Mac：${esc(sm.txt)} · `
+    + (nTodo ? `<b style="color:#c62828">待你拍板 ${nTodo} 项（点这里直达）</b>`
+             : `待你拍板 0 项 ✅`);
+  metaEl.style.cursor = nTodo ? "pointer" : "default";
+  metaEl.onclick = nTodo ? ()=>{
+    TAB = "todo";
+    document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on", x.dataset.tab==="todo"));
+    render(); jumpToPending();
+  } : null;
+  renderAvatars();
+  if(TAB==="todo") renderTodo();
+  else if(TAB==="receipt") renderReceipt();
+  else if(TAB==="flow") renderFlow();
+  else if(TAB==="cmd") renderCmd();
+  else renderTask();
+  const rd=document.getElementById("rd-todo");
+  const n=totalTodo(); rd.style.display = n?"inline-block":"none"; rd.textContent=n;
+  // 「回执」页红点 = 还在等你回复的条数
+  const open = (FEED.items||[]).filter(it=>it.need_reply).length;
+  const ro=document.getElementById("rd-open");
+  if(ro){ ro.style.display = open?"inline-block":"none"; ro.textContent=open; }
+  renderUpgrade();
+  renderTopDot();
+  renderStall();
+}
+
+// ── 流水线停摆告警 ────────────────────────────────────────────────────────
+// 为什么需要（2026-10-11 实测踩到）：笔记本在 05:58:57 跑完 s1 之后就不再心跳，
+// 而项目里还有 6 个 ready 子任务没人领 —— 整个流水线静静停在那里，
+// 手机端却只显示一个"离线"的红点，老板看不出"卡住了、需要他处理"。
+// 这条横幅把「有活儿 + 没人干」这个组合显式说出来，并给出下一步动作。
+function renderStall(){
+  let el = document.getElementById("stallbar");
+  const pr = (D.project && D.project.progress) || null;
+  const waiting = pr ? ((pr.ready||0) + (pr.running||0)) : 0;
+  const w = (D.workers||[]).find(x=>x.node==="laptop") || {};
+  const off = !w.online;
+  const ago = (w.last_seen_ago_seconds!=null) ? w.last_seen_ago_seconds : null;
+  // 2026-10-11 修正：第一版阈值定成"离线就告警"，结果误报 ——
+  // 笔记本跑 codex exec 长任务时（05:59~06:1x 跑 s2）**执行期不发心跳**，
+  // 被显示成"离线"，我的告警条也跟着喊"停摆"，但人家其实在干活（msg137 已澄清）。
+  // 所以改成：< 3 分钟一律不吭声（正常的执行期空档）；
+  //           3~10 分钟橙色（可能在执行长任务，也可能真的停了）；
+  //           >= 10 分钟红色（基本可以认定停摆了）。
+  if(!(waiting > 0 && off && ago != null && ago >= 180)){
+    if(el) el.remove();
+    return;
+  }
+  const mins = Math.round(ago/60*10)/10;
+  const hard = ago >= 600;
+  const txt = (hard ? "⚠️ 疑似停摆：" : "⏳ 暂无法确认进展：")
+            + `还有 ${waiting} 个子任务等人领，笔记本已 ${mins} 分钟没有心跳`
+            + `（最后心跳 ${esc(w.last_seen||"未知")}）`
+            + (hard ? "" : "。但它可能正在执行长任务（执行期不发心跳），先别急着动手。");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "stallbar";
+    el.style.cssText = "position:fixed;left:0;right:0;bottom:60px;z-index:55;"
+      + "background:#c62828;color:#fff;padding:10px 14px;font-size:14px;line-height:1.5;"
+      + "box-shadow:0 -2px 10px rgba(0,0,0,.3)";
+    document.body.appendChild(el);
+  }
+  el.style.background = hard ? "#c62828" : "#ef6c00";
+  el.innerHTML = txt + (hard
+      ? `<div style="margin-top:4px;opacity:.9">下一步：在笔记本那台执行 `
+        + `<b>launchctl kickstart -k gui/$(id -u)/com.tntstar.laptop-agent</b>`
+        + `（或重新运行 agent 脚本），回来会自己接上。</div>`
+      : "");
+}
+
+// ── 顶部红点徽标：待批数量 + 点一下直达待批框 ────────────────────────────
+// 老板 2026-10-10 要求：「把待办数量用红点🔴标注在顶部窗口，点一下就跳转到待办里的待批框」。
+// 放在 fixed 右上角，任何页签都看得到；点它 = 切到待办 + 滚到最新一条待批。
+function renderTopDot(){
+  let el = document.getElementById("topdot");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "topdot";
+    // 2026-10-11：老板反馈"右上角的按键标志我目前还没看到"。
+    // 两个可能原因都堵上：
+    //   1) 刘海屏/状态栏 —— 原来 top:8px 会被状态栏盖住，改用 safe-area-inset-top
+    //   2) 被标题压住 —— z-index 提到 999，并加大字号与内边距
+    el.style.cssText = "position:fixed;top:calc(10px + env(safe-area-inset-top, 0px));"
+      + "right:calc(12px + env(safe-area-inset-right, 0px));z-index:999;"
+      + "background:#e53935;color:#fff;border:2px solid #fff;"
+      + "border-radius:999px;padding:8px 14px;font-size:15px;font-weight:700;cursor:pointer;"
+      + "box-shadow:0 3px 12px rgba(0,0,0,.35);user-select:none;"
+      + "text-decoration:none;display:block";
+    el.onclick = ()=>{
+      TAB = "todo";
+      document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on", x.dataset.tab==="todo"));
+      render();
+      jumpToPending();
+    };
+    document.body.appendChild(el);
+  }
+  const n = totalTodo();
+  el.style.display = n ? "block" : "none";
+  el.textContent = "🔴 " + n + " 项待批";
+}
+
+let LAST_TAB_TAP = {tab:"", at:0};
+document.querySelectorAll("#tabbar button").forEach(b=>b.onpointerup=(ev)=>{
+  const now = Date.now();
+  // 2026-10-11：阈值从 350ms 放宽到 600ms。
+  // 起因：笔记本侧独立发现同一问题 —— 老板的两次连点间隔常超过 350ms，
+  // 于是"连点两下"根本没触发，他得到的感受就是"点了没反应"。
+  // 手机上人手的连点间隔普遍在 250~500ms，350 是桌面标准，对拇指偏紧。
+  const isDouble = (b.dataset.tab === LAST_TAB_TAP.tab) && (now - LAST_TAB_TAP.at < 400);
+  LAST_TAB_TAP = {tab:b.dataset.tab, at:now};
+  TAB=b.dataset.tab;
+  document.querySelectorAll("#tabbar button").forEach(x=>x.classList.toggle("on",x===b));
+  render();
+  // 单击=切页（原行为不变）；350ms 内再点同一格=直达最新待批
+  if(isDouble){ try{ ev.preventDefault(); }catch(e){} LAST_TAB_TAP = {tab:"", at:0}; jumpToPending(); }
+});
+
+// 点头像 → 该 agent 的详情（需要老板的项 + 最近沟通 + 快速指令）
+function openAgent(k){
+  const a=AG[k];
+  const mine = D.pending.filter(m=> k==="room" ? m.to==="*" : (m.to===k||m.from===k));
+  const flow = uniqById([...D.win,...D.mac]).filter(m=> k==="room" ? m.to==="*" : (m.to===k||m.from===k))
+    .sort((x,y)=>y.msg_id-x.msg_id).slice(0,8);
+  const st = k==="room" ? {txt:"共同下发"} : statusOf(k);
+  document.getElementById("sheet-inner").innerHTML = `
+    <h2>${a.emo} ${esc(a.nm)} <span class="muted">· ${esc(a.role)} · ${esc(st.txt)}</span></h2>
+    <div class="card"><div class="ttl">需要你才能推进（${mine.length}）</div>
+      ${mine.length? mine.map(m=>`<div class="body" style="margin-bottom:10px">#${m.msg_id} ${esc(m.ref||"")}
+        ${bubbleBody("av-"+m.msg_id, m.body, 4)}</div>`).join("")
+        : '<div class="muted">无</div>'}
+      ${k!=="room" && workerOf(k).agent_version ? `<div class="muted">agent ${esc(workerOf(k).agent_version)} · lang ${esc(workerOf(k).agent_lang)}</div>`:""}
+    </div>
+    <div class="card"><div class="ttl">最近沟通</div>
+      ${flow.length? flow.map(m=>`<div class="meta" style="margin-top:8px">#${m.msg_id} ${esc(m.from)}→${esc(m.to)} ${esc(m.kind)} ${esc(m.ts)}</div>
+        ${bubbleBody("ag-"+m.msg_id, m.body, 4)}`).join("") : '<div class="muted">无</div>'}
+    </div>
+    <div class="card"><div class="ttl">给${k==="room"?"两台":"它"}下达指令</div>
+      <textarea id="av-text" placeholder="输入指令或问题…"></textarea>
+      <div class="row2" style="margin-top:10px">
+        <button class="b yes" id="av-send">发送</button>
+        <button class="g" id="av-close">关闭</button>
+      </div>
+      <div class="meta" id="av-status" style="margin-top:8px;line-height:1.5"></div></div>`;
+  document.getElementById("sheet").classList.add("on");
+  document.getElementById("av-close").onclick=()=>document.getElementById("sheet").classList.remove("on");
+  document.getElementById("av-send").onclick=()=>{
+    const t=document.getElementById("av-text").value.trim();
+    const st=document.getElementById("av-status");
+    if(!t){ st.innerHTML="⚠️ 内容不能为空"; st.style.color="#c62828"; return; }
+    // from=boss：老板下达的指令必须署他自己的名（旧版写 win，归因错误）
+    const body = {from:"boss", to:(k==="room"?"*":k), kind:"question", body:t};
+    st.innerHTML="发送中…"; st.style.color="#555";
+    sendBossMsg(body).then(r=>{
+      if(r&&r.ok){
+        st.innerHTML="✅ 已收到（消息 #"+(r.msg_id||"?")+"），回复会出现在「回执」页";
+        st.style.color="#128a12";
+        SENT.unshift({thread:r.thread||"", ref:"下达指令", kind:"question",
+                      body:t, ts:new Date().toLocaleString(),
+                      note:"已收到（#"+(r.msg_id||"?")+"），等回复"});
+        document.getElementById("av-text").value="";
+        setTimeout(()=>document.getElementById("sheet").classList.remove("on"),1200);
+      } else { st.innerHTML="⚠️ 失败："+((r&&r.error)||"未知"); st.style.color="#c62828"; }
+      load(); });
+  };
+}
+document.getElementById("sheet").onclick=e=>{ if(e.target.id==="sheet") e.currentTarget.classList.remove("on"); };
+
+// ── 滚动保护（老板 2026-10-11 23:18 反馈：待办内容没读完就自己跳回顶部）──
+// ① 内容没变 → 完全不重写 DOM（滚动位置、选中文字、展开状态全保留）
+// ② 自动刷新（每 8 秒）前后复原滚动位置；手动切页不干预
+(function protectScroll(){
+  const v = document.getElementById("view");
+  if(!v) return;
+  const d = Object.getOwnPropertyDescriptor(Element.prototype, "innerHTML");
+  if(!d || !d.set){ return; }
+  window.__chgKeep = false;
+  // 2026-10-17：Chrome 155 起，在元素实例上重定义 innerHTML 会直接抛
+  // "TypeError: Cannot redefine property: innerHTML"，而这里位于脚本顶层 ——
+  // 一抛，后面所有代码（数据加载、待办双击、查阅）全部不执行。
+  // 现象就是老板报的"点不动/查阅不可用"。这里降级为可失败的增强：
+  // 拦不住就算了，滚动还原还有 commit()/restore() 那套快照机制兜底。
+  try{
+  Object.defineProperty(v, "innerHTML", {
+    configurable: true,
+    get(){ return d.get.call(v); },
+    set(html){
+      if(v.__last === html) return;
+      v.__last = html;
+      const y = window.scrollY;
+      d.set.call(v, html);
+      if(window.__chgKeep){ requestAnimationFrame(()=>window.scrollTo(0, y)); }
+    }
+  });
+  }catch(e){ window.__protectScrollOff = String((e && e.message) || e); }
+})();
+function chgRefresh(){
+  window.__chgKeep = true;
+  try { load(); } finally { setTimeout(()=>{ window.__chgKeep = false; }, 800); }
+}
+// 「⬆ 回顶部」浮按钮：读完长内容一键回顶
+(function topBtn(){
+  const b = document.getElementById("totop");
+  if(!b) return;
+  const upd = ()=>{ b.style.display = (window.scrollY > 240) ? "block" : "none"; };
+  window.addEventListener("scroll", upd, {passive:true});
+  b.onclick = ()=>window.scrollTo({top:0, behavior:"smooth"});
+  upd();
+})();
+// ── 待办卡片规范（老板 2026-10-12 00:52：标题=归纳「项目名·事项名」，日期/编号挪末尾，
+//    每卡统一「🔎 查阅全文」入口，未落地必须显式标注）──────────────────────────
+function beautifyTodoCards(){
+  const v = document.getElementById("view");
+  if(!v) return;
+  v.querySelectorAll("div.card.warn").forEach(card=>{
+    if(card.dataset.simplePending === "1") return;
+    if(card.dataset.chgDone) return;
+    card.dataset.chgDone = "1";
+    const ttl  = card.querySelector(".ttl");
+    const meta = card.querySelector(".meta");
+    const body = card.querySelector(".body");
+    const ansBtn = card.querySelector("[data-ans]");
+    const mid = ansBtn ? ansBtn.dataset.ans : "";
+    let ref = "";
+    if(ttl){ ref = (ttl.textContent||"").replace(/^[^·]*·\s*/,"").trim(); }
+    let title = "";
+    if(body){
+      const first = ((body.textContent||"").trim().split("\n")[0]||"").trim();
+      title = first.replace(/^[#*\s【\[（(]+/,"").replace(/[】\]）)\s]+$/,"").slice(0,70);
+    }
+    if(!title) title = ref || "（未命名事项）";
+    const all = card.textContent || "";
+    const land = /未落地/.test(all) ? ["⛔ 未落地","#c62828","#fdecec"]
+               : /部分落地/.test(all) ? ["⚠️ 部分落地","#a15c00","#fdf3e3"]
+               : /已落地/.test(all) ? ["✅ 已落地","#128a12","#eaf7ea"]
+               : ["○ 落地未标注","#777","#f2f4f6"];
+    if(ttl){ ttl.innerHTML = "⏳ 待你拍板 · <b>"+esc(title)+"</b>"; }
+    const badge = document.createElement("div");
+    badge.style.cssText = "margin:6px 0 2px;padding:3px 8px;border-radius:6px;display:inline-block;font-size:12px;font-weight:600;color:"+land[1]+";background:"+land[2];
+    badge.textContent = land[0] + "（详见顶部「交付落地状态」）";
+    if(ttl && ttl.parentNode){ ttl.parentNode.insertBefore(badge, ttl.nextSibling); }
+    if(meta){
+      const info = (meta.textContent||"").replace(/\s+/g," ").trim();
+      meta.style.display = "none";
+      const foot = document.createElement("div");
+      foot.className = "meta";
+      foot.style.marginTop = "8px";
+      foot.innerHTML = "编号 <b>"+esc(ref||"—")+"</b>" + (mid?(" · #"+esc(mid)):"") + " · " + esc(info.slice(0,140));
+      card.appendChild(foot);
+    }
+    if(body && !card.querySelector("[data-fulltext]")){
+      const btn = document.createElement("button");
+      btn.className = "g";
+      btn.setAttribute("data-fulltext","1");
+      btn.style.marginTop = "6px";
+      btn.textContent = "🔎 查阅全文";
+      let open = false;
+      btn.onclick = ()=>{
+        open = !open;
+        body.style.maxHeight = open ? "none" : "";
+        body.style.overflow  = open ? "visible" : "";
+        btn.textContent = open ? "🔎 收起全文" : "🔎 查阅全文";
+      };
+      card.appendChild(btn);
+    }
+    // ── 防"没落地就误批"：① 必须写明"在哪里核实" ② 勾选已读确认后才放行 1/2/3 ──
+    // 起因：老板 2026-10-12 04:58 把未落地的 UI 项目点成"确认交付"；05:05 他要求
+    // 「审批内容必须提醒在哪里核实，且标注已读确认后再批」。
+    // ── 让卡片显示「你在批的是什么」而不是「提醒话术」────────────────────
+    // 老板 2026-10-12 09:13 原话：「我未批复的，不清楚批复内容，主要修改手机端
+    // 审批界面内容，而不是提醒内容在批复框」。所以这里改成：**直接贴出被审批对象的正文** ——
+    // 项目号 / 状态 / 进度 / 每个子任务的状态与结果摘要 —— 而不是再加一段"请先核实"的话。
+    // 提醒只保留一行小字（放最后），不再占正文位置。
+    if(!card.querySelector("[data-content-block]")){
+      const pid = (String(all).match(/p-\d{8}-\d{6}-[0-9a-f]{4}/) || [])[0] || "";
+      const p = D.project || {};
+      const blk = document.createElement("div");
+      blk.setAttribute("data-content-block","1");
+      blk.style.cssText = "margin:8px 0;padding:9px;border:1px solid #2a3763;border-radius:10px;background:#1c2750";
+      let h = "";
+      if(pid && String(p.project_id||"") === pid){
+        const pr = p.progress || {};
+        h += "<b>你在批的是这个项目</b><br>"
+           + "项目号：<b>" + esc(pid) + "</b> · 状态：" + esc(p.status || "")
+           + " · 进度：完成 " + (pr.done||0) + "/" + (pr.total||0)
+           + (pr.running?(" · 进行中 "+pr.running):"") + (pr.blocked?(" · 阻塞 "+pr.blocked):"")
+           + "<div style='margin-top:6px'>子任务（共 " + ((p.subtasks||[]).length) + " 条）：</div>"
+           + "<ul style='margin:4px 0 0 0;padding-left:18px'>";
+        (p.subtasks||[]).forEach(t=>{
+          h += "<li><b>" + esc(t.id||"") + "</b> " + esc(t.title||"")
+             + " · 状态 <b>" + esc(t.status||"") + "</b>"
+             + (t.assigned_to?(" · " + esc(t.assigned_to)):"")
+             + (t.result_summary?("<div class='muted' style='font-size:12px;line-height:1.4'>"
+                 + esc(String(t.result_summary).slice(0,180)) + "…</div>"):"")
+             + "</li>";
+        });
+        h += "</ul>";
+      } else {
+        h += "<b>你在批的是这条</b><br><div class='muted'>"
+           + (pid ? ("涉及项目 <b>" + esc(pid) + "</b>（不在当前在办项目里，可能已归档）") : "本条不是项目类审批")
+           + "，正文见下方（可点「🔎 查阅全文」看完整回执与落款）。</div>";
+      }
+      blk.innerHTML = h;
+      const row2 = card.querySelector(".row2");
+      if(row2 && row2.parentNode) row2.parentNode.insertBefore(blk, row2);
+      else card.appendChild(blk);
+    }
+    if(!card.querySelector("[data-read-gate]")){
+      const wrap = document.createElement("label");
+      wrap.setAttribute("data-read-gate","1");
+      wrap.style.cssText = "display:flex;gap:8px;align-items:flex-start;margin:8px 0;font-size:13px;color:#98a2b3";
+      const cb = document.createElement("input");
+      cb.type = "checkbox";
+      cb.style.cssText = "width:auto;margin-top:2px";
+      const tx = document.createElement("span");
+      tx.textContent = "我已读完本条，并已按上面的「在哪核实」核对过（未核实不要点批）";
+      wrap.appendChild(cb); wrap.appendChild(tx);
+      const row2 = card.querySelector(".row2");
+      if(row2 && row2.parentNode) row2.parentNode.insertBefore(wrap, row2);
+      else card.appendChild(wrap);
+      const sync = ()=>{
+        card.querySelectorAll("[data-ans],[data-custom]").forEach(b=>{
+          b.disabled = !cb.checked;
+          b.style.opacity = cb.checked ? "" : ".4";
+        });
+      };
+      cb.onchange = sync;
+      sync();
+    }
+  });
+}
+// ── 把「笔记本侧的待办」汇进 /phone（老板 2026-10-12 05:23 说「做」）──────────
+// 背景：笔记本控制台（5199）的待办存在它自己机器上，不会自动出现在本页；
+//       而两边的沙箱一个禁网、一个只读，主节点也拉不到 5199（且拉取需要它的令牌）。
+// 做法：约定一个机器可读的一行，由笔记本在消息桥里定时上报；本页解析最近一条并渲染成卡片。
+// 格式（必须单行）：MAC-PENDING: {"replies":0,"approvals":0,"asks":0,"onsite":0,"notices":0,"delivery":"reject","at":"..."}
+function findMacPending(){
+  const all = uniqById([...D.mac, ...D.win]).sort((a,b)=>b.msg_id-a.msg_id);
+  for(const m of all){
+    if(!m || m.from !== "mac" || !m.body) continue;
+    const i = m.body.indexOf("MAC-PENDING:");
+    if(i < 0) continue;
+    const line = (m.body.slice(i + 12).split("\n")[0] || "").trim();
+    try {
+      const d = JSON.parse(line);
+      return {d, msg: m};
+    } catch(e) { return null; }
+  }
+  return null;
+}
+function macPendingHTML(){
+  const hit = findMacPending();
+  if(!hit) return "";
+  const d = hit.d, m = hit.m;
+  const n = ["replies","approvals","asks","onsite"].reduce((s,k)=>s+(parseInt(d[k]||0,10)||0),0);
+  const ag = (typeof m.ts === "string") ? m.ts : "";
+  let mins = "?";
+  try {
+    const t = Date.parse(ag.replace(/-/g,"/"));
+    if(!isNaN(t)) mins = Math.round((Date.now()-t)/60000);
+  } catch(e) {}
+  const row = (k,label)=> "· " + label + "：" + (parseInt(d[k]||0,10)||0) + " 条";
+  return '<div class="card" id="mac-pending" style="border-left:3px solid '+(n?'#e5484d':'#22c55e')+'">'
+    + '<div class="ttl">💻 笔记本侧待办（来自 5199）'
+    + (n ? ' <span class="tag pill warn">'+n+' 条待处理</span>' : ' <span class="tag pill ok">0 条</span>')
+    + '</div>'
+    + '<div class="muted" style="margin-top:6px">'
+    + row("replies","卡点待回复") + "<br>" + row("approvals","审批卡待批") + "<br>"
+    + row("asks","笔记本问话未回") + "<br>" + row("onsite","现场/到场待办") + "<br>"
+    + "· 通知未读：" + (parseInt(d.notices||0,10)||0) + " 条<br>"
+    + "· 最近交付裁决：" + esc(String(d.delivery||"—")) + (d.at?(" @ "+esc(String(d.at))):"")
+    + '</div>'
+    + '<div class="muted" style="margin-top:6px">上报时间：' + esc(ag) + '（' + mins + ' 分钟前）'
+    + '<br><b style="color:#a15c00">注：这是笔记本自报的数，不是主节点直读 —— 主节点拉不到 5199（禁网 + 需令牌）。</b></div>'
+    + '</div>';
+}
+(function hookMacPending(){
+  if(typeof window.renderTodo !== "function") return;
+  const orig = window.renderTodo;
+  window.renderTodo = function(){
+    orig.apply(this, arguments);
+    try {
+      const v = document.getElementById("view");
+      if(!v) return;
+      const old = document.getElementById("mac-pending");
+      if(old) old.remove();
+      const html = macPendingHTML();
+      if(!html) return;
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      const node = box.firstElementChild;
+      if(node) v.appendChild(node);
+    } catch(e) {}
+  };
+})();
+(function wrapRenderTodo(){
+  if(typeof window.renderTodo !== "function") return;
+  const orig = window.renderTodo;
+  window.renderTodo = function(){
+    orig.apply(this, arguments);
+    try { beautifyTodoCards(); } catch(e) {}
+  };
+})();
+// ── 半透明阅卷子窗 + 编号后的 🔘 查阅按钮（老板 2026-10-12 03:20 要求）──────
+// ① 子窗做成磨砂半透明、可滑动、不与被遮内容糊在一起；② 每条消息编号后直接一个 🔘，
+// 点开就是完整正文 + 落款（哪位总工程师）+ 时间 + 项目/事项编号。
+(function readerStyle(){
+  const s = document.createElement("style");
+  s.textContent = ".sheet{background:rgba(0,0,0,.45);backdrop-filter:blur(3px)}"
+    + ".sheet .inner{background:rgba(23,26,33,.94);backdrop-filter:blur(14px) saturate(1.25);"
+    + "border:1px solid var(--line);box-shadow:0 -10px 34px rgba(0,0,0,.55)}"
+    + ".rd-btn{padding:2px 8px;margin-left:6px;font-size:12px;border-radius:8px}";
+  document.head.appendChild(s);
+})();
+function openReader(m){
+  if(!m) return;
+  const x = msgMeta(m);
+  const sheet = document.getElementById("sheet");
+  const box = document.getElementById("sheet-inner");
+  if(!sheet || !box) return;
+  box.innerHTML = "<h2>" + esc(m.ref || ("消息 #" + m.msg_id)) + "</h2>"
+    + "<div class='meta'>" + x.s.emo + " " + esc(x.s.name) + "（" + esc(x.s.title) + "） → "
+    + x.r.emo + " " + esc(x.r.name) + "（" + esc(x.r.title) + "）</div>"
+    + "<div class='meta'>执行：" + (x.executor ? (x.executor.emo + " " + esc(x.executor.name)) : "—")
+    + " · " + esc(x.action) + " · " + esc(x.status) + "</div>"
+    + "<div class='meta'>" + esc(m.kind || "") + " · " + esc(m.ts || "")
+    + " · 编号 #" + esc(String(m.msg_id))
+    + (m.thread ? (" · 线程 " + esc(m.thread)) : "") + "</div>"
+    + "<div class='body' style='white-space:pre-wrap;word-break:break-word;margin-top:8px'>"
+    + esc(m.body || "") + "</div>"
+    + (m.ref ? ("<div class='meta' style='margin-top:12px'>交付 / 事项编号：<b>" + esc(m.ref) + "</b></div>") : "");
+  sheet.classList.add("on");
+}
+(function wrapFlow(){
+  if(typeof window.renderFlow !== "function") return;
+  const orig = window.renderFlow;
+  window.renderFlow = function(){
+    orig.apply(this, arguments);
+    try {
+      const v = document.getElementById("view");
+      if(!v) return;
+      const all = uniqById([...D.win, ...D.mac]).sort((a,b)=>b.msg_id-a.msg_id).slice(0,60);
+      v.querySelectorAll(".bub .h").forEach((hEl, i)=>{
+        const m = all[i];
+        if(!m || hEl.querySelector("[data-reader]")) return;
+        const b = document.createElement("button");
+        b.className = "g rd-btn";
+        b.setAttribute("data-reader","1");
+        b.textContent = "🔘 查阅";
+        b.onclick = (ev)=>{ ev.stopPropagation(); openReader(m); };
+        hEl.appendChild(b);
+      });
+    } catch(e) {}
+  };
+})();
+load(); setInterval(chgRefresh, 8000);
+
+// ── 状态口径统一（老板 2026-10-12 01:52：总览与项目页状态不一致）──────────
+// 原则：在线状态只认主节点 /workers，面板只做渲染；并固定显示"最后心跳"，
+// 让「执行期不发心跳」不再被误读成掉线。
+// ── 实时数据双口径（老板 2026-10-12 02:07：总览/项目页没有实时数据、显示为 0）──
+// 根因：卡片只显示"本项目"口径，而老板看的是"节点累计"；两个口径都没标名，看起来就是 0。
+// 处置：两个口径分块显示、各自标名，并附节点当前状态词。
+function nodeCountsHTML(w){
+  const m = w.master || {}, ms = m.stats || {}, ml = m.stats_labels || {};
+  const lap = ((w.workers||[]).find(x=>x.node==="laptop")) || {};
+  const ls = lap.stats || {}, ll = lap.stats_labels || {};
+  return '<div class="card" id="node-counts"><div class="ttl">实时数据（两个口径，分开看）</div>'
+    + '<div class="meta" style="margin-top:6px">① 本项目口径 · ' + esc(m.project_id || "（无在办项目）") + '</div>'
+    + '<div class="muted">' + esc(ml.dispatched||"下发") + ' <b>' + (ms.dispatched||0) + '</b>'
+    + ' · ' + esc(ml.received||"回传") + ' <b>' + (ms.received||0) + '</b>'
+    + ' · ' + esc(ml.failed||"失败") + ' <b>' + (ms.failed||0) + '</b></div>'
+    + '<div class="meta" style="margin-top:10px">② 笔记本节点累计（自首次接入起，跨项目）</div>'
+    + '<div class="muted">' + esc(ll.pulled||"领取") + ' <b>' + (ls.pulled||0) + '</b>'
+    + ' · ' + esc(ll.reported||"回传") + ' <b>' + (ls.reported||0) + '</b>'
+    + ' · ' + esc(ll.failed||"失败") + ' <b>' + (ls.failed||0) + '</b>'
+    + ' · ' + esc(ll.blocked||"被拦下") + ' <b>' + (typeof ls.blocked === "number" ? ls.blocked : 0) + '</b>'
+    + (ls.failed ? '<div class="muted" style="margin-top:4px">注：历史「失败」计数把「被守卫拦下」也算了进去；从 2026-10-12 起「被拦下」单独计数。</div>' : '')
+    + '</div>'
+    + (lap.state_text ? '<div class="muted" style="margin-top:6px">节点当前状态：' + esc(lap.state_text) + '</div>' : '')
+    + '<div class="muted" style="margin-top:6px">状态源：主节点 <b>/state/unified</b>（权威）'
+    + '</div>';
+}
+(function wrapRenderTask(){
+  if(typeof window.renderTask !== "function") return;
+  const orig = window.renderTask;
+  window.renderTask = function(){
+    orig.apply(this, arguments);
+    try {
+      const v = document.getElementById("view");
+      if(!v) return;
+      const old = document.getElementById("node-counts");
+      if(old) old.remove();
+      api("/workers").then(w=>{
+        if(!w || !w.ok) return;
+        const box = document.createElement("div");
+        box.innerHTML = nodeCountsHTML(w);
+        const node = box.firstElementChild;
+        if(node) v.appendChild(node);
+      }).catch(()=>{});
+    } catch(e) {}
+  };
+})();
+// ── 镜像统一状态源（老板 2026-10-12 08:1x 定案：入口以 5199 为准，状态权威=主节点）──
+// 背景：/phone 与 5199 各有一套状态 → 进不同端口画面必然不同。现在 /phone 改为
+// 每轮都从 GET /state/unified 取「两侧节点」的权威状态覆盖本地值，与 5199 同源。
+// 只覆盖 workers（节点在线/忙碌/状态词）；项目与子任务本来就来自主节点同一份。
+// ── 防重复提交（2026-10-12 08:3x 事故：老板 2 分钟内投出 14 条 answer）────────
+// 现场：08:29–08:33 桥里出现 14 条 body="1" 且 ref="boss-via-phone" 的 answer，
+// 同一线程重复 5 次。笔记本只读核验证明**不是它发的**（它代码里 boss-via-phone 零命中、
+// 那窗口它对老板操作零写入）→ 就是本页发出的，因为**本页的答复按钮没有在途保护**：
+// 老板点一下没看到反馈 → 再点 → 每次都真的发一条。这与我修的"连点"是同一类病。
+// 处置：按 msg_id 加在途门闩 —— 在途时忽略后续点击、按钮立即置灰、成功后 toast 回执。
+// ── 吸顶节点状态条（老板 2026-10-12 08:5x：参考笔记本 UI 的在线状态与美观度，做结合版）──
+// 做法：页面最上方常驻一条，两台节点各一个彩色泡泡 + 权威状态词（直读主节点口径）。
+// 绿=在线/工作中，红=离线；与笔记本 5199 顶栏那颗泡泡同一套语义。
+function nodeBarHTML(){
+  // 2026-10-12 修正（老板报「手机端在线状态异常」）：
+  //   状态权威 = 主节点。早先这里优先用「直读笔记本 5199」的镜像值 → 两端口径打架时，
+  //   手机看到的是笔记本自报的状态，而不是主节点判定的事实。现在改成：主节点优先，镜像只当兜底。
+  let lap = ((D.workers||[]).find(x=>x.node==="laptop")) || {};
+  try {
+    if(!lap.node && MIRROR && Array.isArray(MIRROR.nodes)){
+      const mn = MIRROR.nodes.find(n => (n.id||"") === "laptop" || (n.label||"").indexOf("笔记本") >= 0 || (n.label||"").indexOf("Mac") >= 0);
+      if(mn) lap = { online: mn.online, busy: mn.busy, state_text: mn.state_text,
+                     last_seen_ago_seconds: mn.last_seen_ago_s, online_reason: mn.online_reason };
+    }
+  } catch(e) {}
+  // 药丸形态与笔记本的 .nbub 一致（on/wait/off 三种）
+  const pill = (label, cls, txt) =>
+    '<span class="nbub '+cls+'"><i></i>'+esc(label)+' · '+esc(txt)+'</span>';
+  // 执行期：agent 干活时不发心跳（设计如此），主节点会用 online_reason=busy-executing 标注。
+  // 这条以前被显示成「离线」红点，老板以为断线 —— 现在单独成一态。
+  const busyExec = (lap.online_reason === "busy-executing") || (lap.busy === true);
+  let lapCls = "off", lapTxt = "离线";
+  if(lap.online){ lapCls = "on"; lapTxt = busyExec ? "工作中（执行期）" : (lap.state_text || "在线·空闲"); }
+  else if(busyExec){ lapCls = "wait"; lapTxt = "执行中（执行期不心跳）"; }
+  else if(typeof lap.last_seen_ago_seconds === "number" && lap.last_seen_ago_seconds <= 90){ lapCls = "wait"; lapTxt = "心跳延迟"; }
+  else { lapTxt = lap.state_text || "离线"; }
+  const museData = window.__TNTSTARMuseStatus || {};
+  const museUi = window.TNTSTARPhoneState
+    ? window.TNTSTARPhoneState.deriveMuseState(museData)
+    : { code: "OFFLINE" };
+  const hbText = window.TNTSTARPhoneState
+    ? window.TNTSTARPhoneState.topLastHeartbeat(museData).replace(/^最后心跳时间 · /, "")
+    : "—";
+  const hbCls = museUi.code === "ONLINE" ? "on" : (museUi.code === "DEGRADED" ? "wait" : "off");
+  return pill("Windows 主节点", "on", "在线（本机）") + pill("Mac 笔记本", lapCls, lapTxt)
+       + pill("最后心跳时间", hbCls, hbText);
+}
+// ══ 结合版 v1（老板 2026-10-12 08:5x：「参考笔记本 UI 色彩/美观度/在线状态，给一份结合版」）══
+// 配色令牌来自笔记本 5199 的 index.html :root（见桥内 #399），逐值照搬：
+//   bg #0b1020 / bg2 #121a33 / card #161f3d / card2 #1c2750 / line #2a3763
+//   fg #e8ecff / dim #93a0c9 / dim2 #6b789e
+//   ok #22c55e / warn #f59e0b / bad #ef4444 / info #3b82f6 / acc #7c5cff
+(function laptopTheme(){
+  const s = document.createElement("style");
+  s.textContent = `
+  :root{
+    --bg:#0b1020; --bg2:#121a33; --card:#161f3d; --card2:#1c2750; --line:#2a3763;
+    --fg:#e8ecff; --dim:#93a0c9; --dim2:#6b789e;
+    --ok:#22c55e; --warn:#f59e0b; --no:#ef4444; --warnbg:rgba(245,158,11,.13); --accent:#3b82f6; --acc:#7c5cff;
+  }
+  body{background:var(--bg);color:var(--fg);}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:13px;margin:11px 0;}
+  .card.warn{background:rgba(245,158,11,.07);border-color:rgba(245,158,11,.55);}
+  .muted{color:var(--dim);}
+  .pill{border-radius:999px;border:1px solid var(--line);padding:2px 8px;font-size:12px;color:var(--dim);}
+  .pill.ok{color:#bff5cf;border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.13);}
+  .pill.warn{color:#ffe6bf;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.13);}
+  .pill.bad{color:#ffc9c9;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.13);}
+  .av{background:var(--card);border:1px solid var(--line);border-radius:14px;}
+  .av .dot{border-color:var(--card);}
+  .tabbar{background:rgba(13,19,38,.96);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-top:1px solid var(--line);}
+  .g,.b,input,textarea,button{border-radius:12px;}
+  .sheet .inner{background:rgba(13,19,38,.94);}
+  #nodebar{background:rgba(11,16,32,.92)!important;border-bottom:1px solid var(--line)!important;}
+  .nbub{display:inline-flex;align-items:center;gap:7px;padding:6px 13px;border-radius:999px;
+        font-size:13px;font-weight:600;line-height:1.2;border:1px solid var(--line);}
+  .nbub i{width:9px;height:9px;border-radius:50%;flex:none;}
+  .nbub.on{color:#bff5cf;border-color:rgba(34,197,94,.5);background:rgba(34,197,94,.13);}
+  .nbub.on i{background:var(--ok);box-shadow:0 0 8px var(--ok);}
+  .nbub.wait{color:#ffe6bf;border-color:rgba(245,158,11,.5);background:rgba(245,158,11,.13);}
+  .nbub.wait i{background:var(--warn);box-shadow:0 0 8px var(--warn);}
+  .nbub.off{color:#ffc9c9;border-color:rgba(239,68,68,.5);background:rgba(239,68,68,.13);}
+  .nbub.off i{background:var(--bad);box-shadow:0 0 8px var(--bad);}
+  #viewswitch button{border:1px solid var(--line);background:var(--card2);color:var(--dim);
+        padding:5px 12px;font-size:13px;font-weight:600;cursor:pointer;border-radius:10px;}
+  #viewswitch button.on{color:#e8ecff;border-color:var(--acc);background:rgba(124,92,255,.18);}
+  #macpane{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card);}
+  `;
+  document.head.appendChild(s);
+})();
+(function viewSwitch(){
+  // 老板 2026-10-12 08:53：「把两个控制台做在一起，可以同页面切换使用的版本」
+  // 实现：页面顶部一个切换壳 —— 主节点视图（本页）/ 笔记本视图（内嵌 5199）。
+  // 跨源 iframe 可能被 X-Frame-Options 拦，故内嵌失败时给「新标签打开」兜底按钮。
+  const MAC_URL = "http://100.64.0.20:5199/";
+  let el = document.getElementById("viewswitch");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "viewswitch";
+    el.style.cssText = "display:flex;gap:8px;justify-content:center;margin:0 0 8px";
+    el.innerHTML = '<button data-v="master" class="on">🖥 主节点视图</button>'
+                 + '<button data-v="mac">💻 笔记本视图</button>';
+    const nb = document.getElementById("nodebar");
+    if(nb && nb.parentNode) nb.parentNode.insertBefore(el, nb.nextSibling);
+    else document.body.insertBefore(el, document.body.firstChild);
+
+    const pane = document.createElement("div");
+    pane.id = "macpane";
+    pane.style.cssText = "display:none;margin:0 0 10px";
+    // 2026-10-13 修「进不去」：老板在手机上点「笔记本视图」经常一片空白 —— 根因是跨源 iframe 被
+    // 5199 的 X-Frame-Options 拦（或它要令牌）。改成【链接优先】：先给一个大按钮「新标签打开」，
+    // 内嵌变成"可选动作"，不点就不加载（避免白白晾一块空白）。
+    pane.innerHTML =
+        '<div style="display:flex;gap:8px;align-items:center;padding:10px;background:#121a33;'
+      + 'border:1px solid #2a3763;border-radius:12px">'
+      + '<a href="' + MAC_URL + '" target="_blank" rel="noopener" '
+      + 'style="flex:0 0 auto;background:#7c5cff;color:#fff;padding:10px 14px;border-radius:10px;'
+      + 'text-decoration:none;font-weight:600">💻 打开笔记本控制台 ↗</a>'
+      + '<div class="muted" style="font-size:12px;line-height:1.4">手机上推荐点这个按钮（新标签最稳）；'
+      + '下面「尝试内嵌」只是同屏看，若空白就用按钮。</div></div>'
+      + '<div id="macifrbox" style="display:none;margin-top:8px">'
+      + '<iframe id="macifr" style="width:100%;height:70vh;border:0;background:#0b1020" '
+      + 'referrerpolicy="no-referrer" loading="lazy"></iframe>'
+      + '<div class="muted" style="padding:8px 10px;line-height:1.5">若这里空白：笔记本控制台不允许被内嵌'
+      + '（X-Frame-Options）或需要令牌 —— 用上面的「打开笔记本控制台」按钮即可。</div></div>'
+      + '<div style="margin-top:8px"><button id="macifrtoggle" type="button" class="btn" '
+      + 'style="background:#1565c0;color:#fff;border:0;border-radius:10px;padding:8px 12px">尝试内嵌显示</button></div>';
+    el.parentNode.insertBefore(pane, el.nextSibling);
+    pane.querySelector("#macifrtoggle").onclick = ()=>{
+      const box = document.getElementById("macifrbox");
+      const ifr = document.getElementById("macifr");
+      if(!ifr.src){
+        let t = "";
+        try { t = new URLSearchParams(location.search).get("t") || ""; } catch(e) {}
+        ifr.src = MAC_URL + (t ? ("?t=" + encodeURIComponent(t)) : "");
+      }
+      box.style.display = "block";
+      pane.querySelector("#macifrtoggle").style.display = "none";
+    };
+
+    el.querySelectorAll("button").forEach(b=>b.onclick = ()=>{
+      const v = b.dataset.v;
+      el.querySelectorAll("button").forEach(x=>x.classList.toggle("on", x === b));
+      if(v === "mac"){
+        pane.style.display = "block";
+        document.getElementById("avatars").style.display = "none";
+        document.getElementById("view").style.display = "none";
+        document.getElementById("chg").style.display = "none";
+      } else {
+        pane.style.display = "none";
+        document.getElementById("avatars").style.display = "";
+        document.getElementById("view").style.display = "";
+        try { render(); } catch(e) {}
+      }
+    });
+    // 切换按钮上直接显示笔记本的实时数（来自它的 MAC-PENDING 上报）
+    const macBtn = el.querySelector('button[data-v="mac"]');
+    const paint = ()=>{
+      try {
+        const hit = findMacPending();
+        if(!hit || !macBtn) return;
+        const d = hit.d;
+        const n = ["replies","approvals","asks","onsite"].reduce((s,k)=>s+(parseInt(d[k]||0,10)||0),0);
+        macBtn.textContent = "💻 笔记本视图" + (n ? (" · 待处理 " + n) : " · 0 待处理");
+      } catch(e) {}
+    };
+    paint();
+    setInterval(paint, 5000);
+  }
+})();
+(function nodeBar(){
+  let el = document.getElementById("nodebar");
+  if(!el){
+    el = document.createElement("div");
+    el.id = "nodebar";
+    el.style.cssText = "position:sticky;top:0;z-index:40;display:flex;gap:8px;flex-wrap:wrap;"
+      + "justify-content:center;padding:6px 8px;margin:-12px -12px 10px;"
+      + "background:rgba(11,13,18,.94);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);"
+      + "border-bottom:1px solid #262b36";
+    document.body.insertBefore(el, document.body.firstChild);
+  }
+  const upd = ()=>{ try { el.innerHTML = nodeBarHTML(); } catch(e) {} };
+  window.paintNodeBar = upd;
+  upd();
+  setInterval(upd, 3000);
+// 切回前台立刻刷新（手机浏览器后台会冻结定时器，回来时数据是旧的）
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) return;
+  try { if (typeof upd === 'function') upd(); } catch (e) {}
+  try { if (typeof chgRefresh === 'function') chgRefresh(); } catch (e) {}
+});
+})();
+// ══ 直读笔记本实时数据（老板 2026-10-12 09:0x：「把你的版本接入笔记本的端口，我要看到笔记本的时时数据」）══
+// 通道：笔记本自己给的免令牌只读口 GET http://100.64.0.20:5199/api/mirror
+//   · 它在 _guard() 之前、只读、按来源网段收口（本机/tailnet 100.64/10/内网 192.168/16，其它 403）
+//   · 已带 Access-Control-Allow-Origin: *（桥内 #418）
+//   · 重要：**必须用「简单请求」**（裸 GET、不加自定义头、不带 credentials），否则会触发预检而它没有 do_OPTIONS → 501
+// 取不到时自动回落消息桥里笔记本自报的 MAC-PENDING 行，界面不空。
+let MIRROR = null;
+let CHG_AT = "";   // /changelog 的 updated_at：顶部第三颗药丸用它标「本页迭代时间」
+function mirrorPoll(){
+  // 走**主节点同源代理** `/mac-mirror`（服务端代取笔记本的只读口）：
+  //   同源 → 零 CORS、零预检；不要求老板手机自己能路由到 Mac；且主节点侧可独立验证。
+  // 代理失败时再退回"浏览器直连"（简单 GET），最后才退到消息桥自报值。
+  const use = d => { if(d && d.ok){ MIRROR = d.mirror || d; try { paintNodeBar(); } catch(e) {} } };
+  try {
+    fetch("/mac-mirror", { cache: "no-store" })   // 同源，可用 cache 选项
+      .then(r => r.ok ? r.json() : null)
+      .then(d => {
+        if(d && d.ok && d.mirror){ use({ok:true, mirror:d.mirror}); return; }
+        return fetch("http://100.64.0.20:5199/api/mirror")   // 退路：裸 GET（简单请求）
+          .then(r => r.ok ? r.json() : null).then(use).catch(()=>{});
+      })
+      .catch(()=>{});
+  } catch(e){}
+}
+function mirrorCardHTML(){
+  if(!MIRROR){
+    const hit = findMacPending();
+    if(!hit) return "";
+    const d = hit.d;
+    return '<div class="card" id="maclive"><div class="ttl">💻 笔记本侧（自报，走消息桥）</div>'
+      + '<div class="muted" style="margin-top:6px">卡点 '+ (d.replies||0) +' · 审批 '+(d.approvals||0)
+      + ' · 问话 '+(d.asks||0) + ' · 现场 '+(d.onsite||0) + ' · 通知未读 '+(d.notices||0)
+      + '<br>最近交付裁决：'+esc(String(d.delivery||"—"))+' @ '+esc(String(d.at||""))+'</div>'
+      + '<div class="muted" style="margin-top:4px">（直读 5199 没成功，可能手机当前连不到它；这是它上次经消息桥自报的数）</div></div>';
+  }
+  const M = MIRROR, pj = M.project || {}, pd = M.pending || {};
+  const nodes = (M.nodes||[]).map(n=>
+    '<li>'+esc(n.label||n.id||"")+' · <b>'+esc(n.state_text||"")+'</b>'
+    +(n.busy_task?(' · 正在跑 '+esc(String(n.busy_task))):'')
+    +(typeof n.last_seen_ago_s==="number"?(' · 心跳 '+n.last_seen_ago_s+'s 前'):'')+'</li>').join("");
+  const c = pj.counts || {};
+  const todos = (M.todos||[]).slice(0,12).map(t=>
+    '<li>['+esc(t.kind||"")+'] <b>'+esc(String(t.id||""))+'</b> '+esc(t.title||"")
+    +' <span class="muted">'+esc(t.at||"")+(t.machine?(' · '+esc(t.machine)):'')+'</span></li>').join("");
+  return '<div class="card" id="maclive" style="border-color:rgba(34,197,94,.45)">'
+    + '<div class="ttl">💻 笔记本侧实时数据（直读 5199） <span class="pill ok">已连上</span></div>'
+    + '<div class="muted" style="margin-top:6px">读于 '+esc(M.time||"")+' · 版本 '+esc(M.version||"")+' · 权威 '+esc(M.authority||"")+'</div>'
+    + '<div style="margin-top:6px"><b>节点</b><ul style="margin:4px 0 0 0;padding-left:18px">'+(nodes||"<li>—</li>")+'</ul></div>'
+    + '<div style="margin-top:6px"><b>项目</b>：'+esc(pj.project_id||"—")+' · '+esc(pj.status||"")
+    + ' · 完成 '+(c.done||0)+'/'+((c.done||0)+(c.running||0)+(c.ready||0)+(c.blocked||0))
+    + ' <span class="muted">（进行中 '+(c.running||0)+' · 就绪 '+(c.ready||0)+' · 阻塞 '+(c.blocked||0)+'）</span></div>'
+    + '<div style="margin-top:6px"><b>它那边的待处理</b>：审批 '+(pd.approvals||0)+' · 卡点 '+(pd.replies||0)
+    + ' · 问话 '+(pd.asks||0)+' · 现场 '+(pd.onsite||0)+' · 通知未读 '+(pd.notices_unread||0)+'</div>'
+    + (todos?('<div style="margin-top:6px"><b>它那边的待办（标题）</b><ul style="margin:4px 0 0 0;padding-left:18px">'+todos+'</ul></div>'):'')
+    + '<div class="muted" style="margin-top:6px">只读镜像：正文与审批动作仍在它自己那台（带令牌）上做。'+(M.todos_note?("<br>"+esc(M.todos_note)):"")+'</div>'
+    + '</div>';
+}
+(function hookMirrorCard(){
+  if(typeof window.renderTodo !== "function") return;
+  const orig = window.renderTodo;
+  window.renderTodo = function(){
+    orig.apply(this, arguments);
+    try {
+      const v = document.getElementById("view");
+      if(!v) return;
+      const old = document.getElementById("maclive");
+      if(old) old.remove();
+      const html = mirrorCardHTML();
+      if(!html) return;
+      const box = document.createElement("div");
+      box.innerHTML = html;
+      if(box.firstElementChild) v.appendChild(box.firstElementChild);
+    } catch(e) {}
+  };
+})();
+mirrorPoll();
+setInterval(mirrorPoll, 10000);
+(function guardAnswer(){
+  if(typeof window.answer !== "function") return;
+  const orig = window.answer;
+  const inflight = new Set();
+  window.answer = function(id, val){
+    const k = String(id);
+    if(inflight.has(k)) return;                 // 在途 → 直接忽略，绝不重复发
+    inflight.add(k);
+    try {
+      document.querySelectorAll('[data-ans="'+k+'"],[data-custom="'+k+'"]').forEach(b=>{
+        b.disabled = true; b.style.opacity = ".35"; b.style.pointerEvents = "none";
+      });
+    } catch(e) {}
+    const done = ()=>{ try { inflight.delete(k); } catch(e) {} };
+    try {
+      const r = orig.apply(this, arguments);
+      if(r && typeof r.then === "function"){
+        r.then(done, done);
+      } else { done(); }
+      try { if(typeof toast === "function") toast("已提交，等待对方回执…"); } catch(e) {}
+    } catch(e) { done(); throw e; }
+  };
+})();
+(function mirrorUnified(){
+  if(typeof window.load !== "function") return;
+  const orig = window.load;
+  window.load = async function(){
+    const r = await orig.apply(this, arguments);
+    try {
+      const u = await api("/state/unified");
+      if(u && u.ok){
+        if(Array.isArray(u.workers) && u.workers.length) { D.workers = u.workers; }
+        if(u.client_bridge) { D.bridge = u.client_bridge; }
+        window.__UNIFIED = { authority: u.authority, ver: u.code_version, at: u.generated_at,
+                             pending: (u.pending && u.pending.count) || 0 };
+        render();
+      }
+    } catch(e) {}
+    return r;
+  };
+})();
+(function wrapStatusOf(){
+  if(typeof window.statusOf !== "function") return;
+  const orig = window.statusOf;
+  window.statusOf = function(k){
+    const st = orig.apply(this, arguments) || {};
+    try {
+      if(k === "room") return st;
+      const w = workerOf(k) || {};
+      const txt = w.state_text || st.txt || "";
+      if(k === "win") return {cls: st.cls, txt: txt || "在线（本机）"};
+      const ago = w.last_seen_ago_seconds;
+      const human = (typeof ago === "number" && ago >= 0)
+        ? ((ago < 90) ? (ago + " 秒前") : (Math.round(ago / 60) + " 分钟前"))
+        : "";
+      return {cls: st.cls, txt: human ? (txt + "（最后心跳 " + human + "）") : txt};
+    } catch(e) { return st; }
+  };
+})();
+
+// ── 控制台迭代面板（老板 2026-10-11 23:11：迭代不必审批，但要在顶部看得到）──
+(function initChangelog(){
+  const box = document.getElementById("chg");
+  if(!box) return;
+  const KIND = {feature:"新功能", fix:"修 bug", ux:"体验", infra:"底层"};
+  api("/changelog").then(d=>{
+    if(!d || !d.ok){ box.style.display="none"; return; }
+    CHG_AT = d.updated_at || "";                 // 顶部第三颗药丸显示它
+    try { paintNodeBar(); } catch(e) {}
+    const it = (d.items||[]).slice(0,8).map(x=>
+      "<li><b>["+(KIND[x.kind]||esc(x.kind||""))+"]</b> "+esc(x.title||"")+
+      "<div style='color:#666;font-size:12px;line-height:1.35'>"+esc(x.detail||"")+"</div></li>").join("");
+    const fb = (d.feedback||[]).slice(0,8).map(x=>
+      "<li>"+esc(x.quote||"")+
+      "<div style='color:#0a7a37;font-size:12px;line-height:1.35'>→ "+esc(x.status||"")+
+      (x.note?(" · "+esc(x.note)):"")+"</div></li>").join("");
+    const LD = {landed:["✅ 已落地","#128a12"], not_landed:["⛔ 未落地","#c62828"], hold:["⏸ 挂起","#a15c00"]};
+    const ld = (d.landing||[]).map(x=>{
+      const m = LD[x.state] || [esc(x.state||""), "#555"];
+      return "<li><b style='color:"+m[1]+"'>"+m[0]+"</b> "+esc(x.name||"")+
+             "<div style='color:#666;font-size:12px;line-height:1.35'>"+esc(x.note||"")+"</div></li>";
+    }).join("");
+    box.innerHTML =
+      "<details open>"+
+        "<summary style='cursor:pointer'>"+
+          "<b>🛠 控制台迭代</b> "+
+          "<span style='color:#666;font-size:12px'>"+esc(d.updated_at||"")+" · v"+esc(d.version||"")+"</span>"+
+        "</summary>"+
+        // 快捷入口（2026-10-13 老板：「操作打不开进不去」——这里给三个一定能点开的直达）
+        "<div style='margin:8px 0 4px;font-size:13px;line-height:1.9'>"+
+          "快捷入口："+
+          "<a href='/materials' style='color:#1565c0;margin-right:10px'>📚 材料清单</a>"+
+          "<a href='/progress/live' target='_blank' style='color:#1565c0;margin-right:10px'>🧾 进展实时源</a>"+
+          "<a href='/dashboard' style='color:#1565c0'>📊 仪表盘</a>"+
+          "<a href='/health' target='_blank' style='color:#1565c0;margin-left:10px'>🩺 主节点自检</a>"+
+        "</div>"+
+        // 官网与下载（2026-10-14 老板：「把网站官网客户端下载链接加在远程控制台」；
+        // 站点由主节点 /site/ 静态托管，手机点开即可，无需本机 file:// 路径）
+        "<div style='margin:4px 0 4px;font-size:13px;line-height:1.9'>"+
+          "官网与下载："+
+          "<a href='/site/index.html' target='_blank' style='color:#1565c0;margin-right:10px'>🌐 官网首页</a>"+
+          "<a href='/site/download.html' target='_blank' style='color:#1565c0;margin-right:10px'>⬇️ 下载页</a>"+
+          "<a href='/site/downloads/TNTSTAR-Windows-1.0.0-PLACEHOLDER.zip' style='color:#1565c0;margin-right:10px'>Windows 占位包</a>"+
+          "<a href='/site/downloads/TNTSTAR-macOS-1.0.0-PLACEHOLDER.zip' style='color:#1565c0;margin-right:10px'>macOS 占位包</a>"+
+          "<a href='/site/downloads/TNTSTAR-Android-1.0.0-PLACEHOLDER.zip' style='color:#1565c0'>Android 占位包</a>"+
+        "</div>"+
+        "<div style='max-height:260px;overflow:auto;margin-top:6px'>"+
+          "<div style='color:#888;font-size:12px;margin:6px 0 2px'>交付落地状态（未完成的都在这）</div>"+
+          "<ul style='margin:0;padding-left:18px;line-height:1.4'>"+(ld||"<li>暂无</li>")+"</ul>"+
+          "<div style='color:#888;font-size:12px;margin:10px 0 2px'>最近改了什么 / 修了什么</div>"+
+          "<ul style='margin:0;padding-left:18px;line-height:1.4'>"+(it||"<li>暂无</li>")+"</ul>"+
+          "<div style='color:#888;font-size:12px;margin:10px 0 2px'>你的反馈处理状态</div>"+
+          "<ul style='margin:0;padding-left:18px;line-height:1.4'>"+(fb||"<li>暂无</li>")+"</ul>"+
+        "</div>"+
+      "</details>";
+    box.style.display="block";
+  }).catch(()=>{ box.style.display="none"; });
+})();
+
+/* ────────────────────────────────────────────────────────────────
+   2026-10-17 控制台修复（老板反馈两件事："待办双击失效、跳不到批复窗口"、
+   "进展页带查阅功能点不动"）。四处改动与笔记本 #809 的实现口径对齐：
+     1) 双击识别改 pointerup 自计时、间隔 400ms、第二次 preventDefault
+        （上面对 tab 的绑定已从 onclick 改成 onpointerup；旧注释里的 600ms 已作废）
+     2) jumpToPending 改四档优先级（卡点 → 要拍板 → 待批）+ 最多约 12 秒等待 + 每次都反馈
+     3) 点卡片本体即开"批复小窗"（事件委托，排除控件区）
+     4) 流水行两路由：材料行 → 正文；审批行 → 跳待办并高亮（内联 boxShadow，无 class）
+   回滚：同目录 phone.html.bak-20261017-0355（本次改动前原件）
+   ──────────────────────────────────────────────────────────────── */
+(function(){
+  // 0) 双击缩放的兜底：手机上明确告诉浏览器"这里不要做双击缩放"
+  document.querySelectorAll("#tabbar button").forEach(function(b){ b.style.touchAction="manipulation"; });
+
+  function _fpFlash(el){
+    if(!el) return;
+    el.style.transition="box-shadow .25s";
+    el.style.boxShadow="0 0 0 3px #ff9f43";
+    setTimeout(function(){ el.style.boxShadow=""; }, 1800);
+  }
+
+  function _isPendingMsg(m){
+    try{
+      return !!(m && D && D.pending && D.pending.some(function(p){ return p.msg_id===m.msg_id; }));
+    }catch(e){ return false; }
+  }
+
+  function _findPendingTarget(preferId){
+    try{
+      if(preferId!=null){
+        var pb=document.querySelector('[data-ans="'+preferId+'"],[data-custom="'+preferId+'"]');
+        if(pb && pb.closest){ var pc=pb.closest(".card"); if(pc) return {card:pc, label:"你点的那一条"}; }
+      }
+    }catch(e){}
+    var cands=[
+      [document.querySelector("#view [data-hi]"), "卡点（高危子任务待放行）"],
+      [document.getElementById("first-pending"), "要你拍板"],
+      [document.querySelector("#view .card.warn"), "待批"]
+    ];
+    for(var i=0;i<cands.length;i++){
+      var node=cands[i][0];
+      if(!node) continue;
+      var card=(node.closest?node.closest(".card"):null)||node;
+      if(card) return {card:card, label:cands[i][1]};
+    }
+    return null;
+  }
+
+  // 覆盖旧实现（旧版只找 #first-pending、只等 2 秒，且找不到就说"没有待批复的项"，
+  // 而真正要老板动手的常常是"卡点"和"要你拍板"——列表为空时永远跳不动）
+  window.jumpToPending=function(preferId, triesLeft){
+    var left=(triesLeft==null?48:triesLeft);
+    var hit=_findPendingTarget(preferId);
+    if(hit){
+      try{ hit.card.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){}
+      _fpFlash(hit.card);
+      toast("已跳到："+hit.label);
+      return;
+    }
+    if(left>0){ setTimeout(function(){ window.jumpToPending(preferId, left-1); }, 250); return; }
+    toast("当前没有要你办的事 ✅");
+    var v=document.getElementById("view");
+    if(v){ try{ v.scrollIntoView({behavior:"smooth", block:"start"}); }catch(e){} }
+  };
+
+  // 点卡片本体 → 开批复小窗（文中"批复小窗"= sheet，复用已有样式与关闭方式）
+  function openApprovalSheet(m){
+    if(!m) return;
+    var sheet=document.getElementById("sheet"), box=document.getElementById("sheet-inner");
+    if(!sheet||!box) return;
+    var who=(m.from==="mac")?"💻 笔记本项目总工":(m.from==="win"?"🖥 Windows 总工程师":"👤 老板");
+    var pend=_isPendingMsg(m);
+    box.innerHTML="<h2>"+esc(m.ref||("消息 #"+m.msg_id))+"</h2>"
+      +"<div class='meta'>"+who+" · "+esc(m.kind||"")+" · "+esc(m.ts||"")+" · 编号 #"+esc(String(m.msg_id))
+      +(m.thread?(" · 线程 "+esc(m.thread)):"")+"</div>"
+      +"<div class='body' style='white-space:pre-wrap;word-break:break-word;margin-top:8px'>"+esc(m.body||"")+"</div>"
+      +(pend?("<div class='row3' style='margin-top:12px'>"
+          +"<button class='b yes' data-ans='"+m.msg_id+"' data-v='1'>1 同意</button>"
+          +"<button class='b no'  data-ans='"+m.msg_id+"' data-v='2'>2 不同意</button>"
+          +"<button class='g'     data-ans='"+m.msg_id+"' data-v='3'>3 需我现场处理</button>"
+          +"</div>"):"")
+      +"<div class='meta' style='margin-top:10px'>点空白处关闭</div>";
+    sheet.classList.add("on");
+    box.querySelectorAll("[data-ans]").forEach(function(b){
+      b.onclick=function(){ answer(b.dataset.ans, b.dataset.v); sheet.classList.remove("on"); };
+    });
+  }
+  window.openApprovalSheet=openApprovalSheet;
+
+  function _cardMsgId(card){
+    var b=card.querySelector("[data-ans],[data-custom]");
+    if(!b) return null;
+    var v=b.getAttribute("data-ans")||b.getAttribute("data-custom");
+    var n=v?parseInt(v,10):NaN;
+    return isNaN(n)?null:n;
+  }
+
+  function goTodoAndHighlight(msgId){
+    TAB="todo";
+    document.querySelectorAll("#tabbar button").forEach(function(x){
+      x.classList.toggle("on", x.dataset.tab==="todo");
+    });
+    render();
+    setTimeout(function(){ window.jumpToPending(msgId, 48); }, 60);
+  }
+  window.goTodoAndHighlight=goTodoAndHighlight;
+
+  // 给流水行的消息气泡打"可点"标记（叠加在已有 renderFlow 外面，不改它的渲染）
+  (function(){
+    var prev=window.renderFlow;
+    if(typeof prev!=="function") return;
+    window.renderFlow=function(){
+      prev.apply(this, arguments);
+      try{
+        var v=document.getElementById("view"); if(!v) return;
+        var all=uniqById([].concat(D.win||[], D.mac||[]))
+                  .sort(function(a,b){ return b.msg_id-a.msg_id; }).slice(0,60);
+        v.querySelectorAll(".bub").forEach(function(bub,i){
+          var m=all[i]; if(!m) return;
+          bub.setAttribute("data-flow-msg", String(m.msg_id));
+          bub.style.cursor="pointer";
+          if(_isPendingMsg(m)) bub.setAttribute("data-flow-ap","1");
+        });
+      }catch(e){}
+    };
+  })();
+
+  // 单点委托：排除所有控件区，其余点哪里都能开（卡片本体 / 流水行）
+  document.addEventListener("click", function(e){
+    var t=e.target;
+    if(!t||!t.closest) return;
+    if(t.closest("button,a,input,select,textarea,[data-more],[data-reader],[data-ctx],[data-ans],[data-custom],[data-hi]")) return;
+    var bub=t.closest("[data-flow-msg]");
+    if(bub){
+      var id=parseInt(bub.getAttribute("data-flow-msg"),10);
+      var m=findMsg(id);
+      if(!m) return;
+      if(bub.hasAttribute("data-flow-ap")) goTodoAndHighlight(id); else openReader(m);
+      return;
+    }
+    var card=t.closest(".card");
+    if(card){
+      var cid=_cardMsgId(card);
+      if(cid==null) return;
+      openApprovalSheet(findMsg(cid));
+    }
+  }, true);
+
+  // 卡片上那句提示写的是旧阈值（600 毫秒），渲染后改回 400，免得口径自相矛盾
+  // ── 2026-10-17 补：老板反馈"按键功能还需要完善" ────────────────────────
+  // 对照笔记本 v74 的查阅页，我这份「查阅小窗」只显示正文、没有动作按钮。
+  // 这里给每个查阅小窗补三个动作（与笔记本口径一致）：
+  //   ✅ 已查阅（本地确认）· 📥 存到手机（Blob 下载成 .txt）· 📋 复制给笔记本核对（剪贴板）
+  (function enhanceReader(){
+    const prev = window.openReader;
+    if(typeof prev !== "function") return;
+    window.openReader = function(m){
+      prev.apply(this, arguments);
+      try{
+        if(!m) return;
+        const box = document.getElementById("sheet-inner");
+        if(!box || box.querySelector("[data-rd-actions]")) return;
+        const txt = String(m.body || "");
+        const fname = String(m.ref || ("消息-" + m.msg_id)).replace(/[\\/:*?"<>|]/g, "_") + ".txt";
+        const row = document.createElement("div");
+        row.className = "row3";
+        row.setAttribute("data-rd-actions", "1");
+        row.style.marginTop = "12px";
+        row.innerHTML = "<button class='b yes' data-rd='read'>✅ 已查阅</button>"
+                       + "<button class='g' data-rd='save'>📥 存到手机</button>"
+                       + "<button class='g' data-rd='copy'>📋 复制给笔记本核对</button>";
+        box.appendChild(row);
+        row.querySelector("[data-rd='read']").onclick = function(){
+          toast("已标记查阅：#" + m.msg_id);
+          row.remove();
+        };
+        row.querySelector("[data-rd='save']").onclick = function(){
+          try{
+            const blob = new Blob([txt], {type: "text/plain;charset=utf-8"});
+            const a = document.createElement("a");
+            a.href = URL.createObjectURL(blob);
+            a.download = fname;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            toast("已保存：" + fname);
+          }catch(e){ toast("保存失败：" + (e && e.message)); }
+        };
+        row.querySelector("[data-rd='copy']").onclick = function(){
+          const done = function(){ toast("已复制，可直接粘给笔记本"); };
+          const fallback = function(){
+            try{
+              const ta = document.createElement("textarea");
+              ta.value = txt;
+              ta.style.position = "fixed";
+              ta.style.opacity = "0";
+              document.body.appendChild(ta);
+              ta.select();
+              document.execCommand("copy");
+              ta.remove();
+              done();
+            }catch(e){ toast("复制失败，请长按选择"); }
+          };
+          if(navigator.clipboard && navigator.clipboard.writeText){
+            navigator.clipboard.writeText(txt).then(done, fallback);
+          } else { fallback(); }
+        };
+      }catch(e){}
+    };
+  })();
+
+  // ── 2026-10-17 修：顶部与头像把"Windows 主节点"画成"离线"、"Mac 笔记本"画成"未知"──
+  // 根因：/state/unified 的 workers 里混着**历史残留节点**（node=win 停留在 10-15、
+  // windows-main 停留在 10-14、laptop-probe 更是临时探针），而真实节点名是
+  // windows-main（主节点本体）与 laptop（笔记本）。
+  // statusOf("win"/"mac") 是按 "win"/"mac" 去 D.workers 里找：命中的是 10-15 那个残留 win
+  // （online=false）→ 画成"离线"；而 "mac" 根本不存在 → 画成"未知"。
+  // 处置：把这两个键映射到真实节点；主节点本身就是正在响应这次请求的服务器，按 /workers 的
+  // master 块口径直接记"在线（本机）"，不再让它被历史残留节点带偏。
+  (function fixNodeMapping(){
+    const MAP = {win:["windows-main","win"], mac:["laptop","mac"]};
+    const origWorkerOf = window.workerOf;
+    window.workerOf = function(k){
+      const cands = MAP[k];
+      if(!cands) return origWorkerOf.apply(this, arguments);
+      for(let i=0;i<cands.length;i++){
+        const hit = (D.workers||[]).find(x=>x && x.node===cands[i]);
+        if(hit) return hit;
+      }
+      return origWorkerOf.apply(this, arguments);
+    };
+    const prevStatusOf = window.statusOf;   // 已是 wrapStatusOf 之后那版（带"最后心跳"）
+    // 心跳静默秒数：优先用服务端给的 last_seen_ago_seconds，没有就从 last_seen 现算
+    function _silence(w){
+      if(typeof w.last_seen_ago_seconds === "number") return w.last_seen_ago_seconds;
+      if(!w.last_seen) return null;
+      try{
+        const t = new Date(String(w.last_seen).replace(/-/g, "/"));
+        if(isNaN(t.getTime())) return null;
+        return Math.max(0, (Date.now() - t.getTime()) / 1000);
+      }catch(e){ return null; }
+    }
+    function _human(sec){
+      return sec < 120 ? (Math.round(sec) + " 秒") : (Math.round(sec / 60) + " 分钟");
+    }
+    window.statusOf = function(k){
+      if(k === "win"){
+        const w = window.workerOf("win") || {};
+        return {cls:"online"+(w.busy?" busy":""), txt:"在线（本机）"};
+      }
+      // 2026-10-17 对齐双方口径（笔记本 #821 要求）：
+      // 「离线」必须同时满足「两条路都不通 + 心跳超窗 + 桥静默 >30 分钟」；
+      // 60 秒 ~ 30 分钟之间只写「心跳延迟 N（未硬离线）」，不许画"离线"。
+      const w = window.workerOf(k) || {};
+      if(k !== "room" && w.node && !w.online){
+        const sec = _silence(w);
+        if(sec != null && sec <= 1800){
+          return {cls:"online", txt:"心跳延迟 " + _human(sec) + "（未硬离线）"};
+        }
+      }
+      return prevStatusOf.apply(this, arguments);
+    };
+  })();
+
+  (function(){
+    var prev=window.renderTodo;
+    if(typeof prev!=="function") return;
+    window.renderTodo=function(){
+      prev.apply(this, arguments);
+      try{
+        document.querySelectorAll("#view .meta").forEach(function(el){
+          var s=el.textContent||"";
+          if(s.indexOf("600")>=0 && s.indexOf("连点")>=0) el.textContent=s.replace("600","400");
+        });
+      }catch(e){}
+    };
+  })();
+})();
+
+/* ── 2026-10-17 第二批：控制台新增「清单」页（数据源 = 主节点 /manual-list）────────
+   起因：老板要"两机共用一个控制台"，清单原来只在笔记本侧（依赖 macOS 桌面权限）。
+   现在数据源落在主节点本机 work/pending-manual.md，两端渲染同一份。
+   实现：注入第 6 个 tab + renderList()，并用包装 render() 的方式接进去（不改原有代码）。 */
+(function addListTab(){
+  const bar = document.getElementById("tabbar");
+  if(!bar || bar.querySelector('[data-tab="list"]')) return;
+  const b = document.createElement("button");
+  b.setAttribute("data-tab", "list");
+  b.textContent = "清单";
+  b.onpointerup = (ev) => {
+    b.__pe = Date.now();
+    const now = Date.now();
+    const isDouble = (b.dataset.tab === LAST_TAB_TAP.tab) && (now - LAST_TAB_TAP.at < 400);
+    if (isDouble) { try { ev.preventDefault(); } catch (e) {} LAST_TAB_TAP = {tab:"", at:0}; }
+    else { LAST_TAB_TAP = {tab: b.dataset.tab, at: now}; }
+    TAB = "list";
+    bar.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    render();
+    if (isDouble) jumpToPending();
+  };
+  b.style.touchAction = "manipulation";
+  // 兜底：桌面/无 pointer 事件的环境用 click；手机上 pointerup 已处理则 500ms 内不再重复触发
+  b.onclick = (ev) => {
+    if (Date.now() - (b.__pe || 0) < 500) return;
+    TAB = "list";
+    bar.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+    render();
+  };
+  bar.appendChild(b);
+  bar.style.gridTemplateColumns = "repeat(" + bar.querySelectorAll("button").length + ",1fr)";
+  const first = bar.querySelector("button");
+  if (first && first !== b) first.classList.remove("on");
+})();
+
+window.__manual = null;
+async function renderList(){
+  const v = document.getElementById("view");
+  if(!v) return;
+  v.innerHTML = '<div class="card"><div class="muted">正在读清单…</div></div>';
+  try{
+    const r = await fetch(CFG.master + "/manual-list", {headers: headers(false)}).then(x => x.json());
+    window.__manual = r;
+    if(!r || !r.ok){
+      v.innerHTML = '<div class="card"><div class="muted">读取失败：' + esc((r && r.error) || "未知") + "</div></div>";
+      return;
+    }
+    const order = ["老板", "笔记本", "Windows", "双方"];
+    const buckets = {};
+    (r.items || []).forEach(function(it){ (buckets[it.owner] = buckets[it.owner] || []).push(it); });
+    let h = '<div class="card"><div class="ttl">双机清单（' + (r.count || 0) + ' 条）</div>'
+          + '<div class="meta">数据源：' + esc(r.file || "") + '</div>'
+          + '<div class="muted">更新于 ' + esc(r.updated_at || "—") + ' · 分组：'
+          + Object.keys(r.by_owner || {}).map(function(k){ return k + " " + r.by_owner[k]; }).join(" / ")
+          + '</div></div>';
+    const keys = order.filter(function(k){ return buckets[k]; })
+                      .concat(Object.keys(buckets).filter(function(k){ return order.indexOf(k) < 0; }));
+    keys.forEach(function(k){
+      h += '<div class="card"><div class="ttl">' + esc(k) + "（" + buckets[k].length + "）</div>";
+      buckets[k].forEach(function(it){
+        h += '<div class="body" style="margin-bottom:8px"><b>' + esc(it.task || "") + "</b>"
+           + (it.judge ? '<div class="muted" style="margin-top:6px">验收：' + esc(it.judge) + "</div>" : "")
+           + "</div>";
+      });
+      h += "</div>";
+    });
+    if(!(r.items || []).length) h += '<div class="card"><div class="muted">清单为空。</div></div>';
+    v.innerHTML = h;
+  }catch(e){
+    v.innerHTML = '<div class="card"><div class="muted">读取异常：' + esc(String(e)) + "</div></div>";
+  }
+}
+window.renderList = renderList;
+(function wrapRenderForList(){
+  const prev = window.render;
+  if(typeof prev !== "function") return;
+  window.render = function(){
+    if(TAB === "list"){ renderList(); return; }
+    return prev.apply(this, arguments);
+  };
+})();
+
+</script>
+<style id="ui-final-overrides">
+  #nodebar{
+    display:flex!important;flex-wrap:nowrap!important;justify-content:flex-start!important;
+    gap:6px!important;overflow-x:auto;scrollbar-width:none;margin:-8px -10px 8px!important;
+    padding:7px 10px!important;position:sticky!important;top:0!important;z-index:45!important;
+    background:rgba(7,17,31,.96)!important;border-bottom:1px solid var(--line)!important;
+    -webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px)
+  }
+  #nodebar::-webkit-scrollbar{display:none}
+  #nodebar .nbub{flex:0 0 auto;font-size:11px;padding:4px 9px;box-shadow:none!important}
+  #viewswitch{margin:0 0 10px!important;justify-content:flex-start!important;overflow-x:auto}
+  #viewswitch button{min-height:36px;padding:6px 12px!important}
+  #view{margin-top:2px}
+  .msg .bub[data-message-kind="ack"]{box-shadow:inset 3px 0 0 #5bbcff}
+  .msg .bub[data-message-kind="ack"] .h{color:#8dcaff}
+  @media(max-width:760px){
+    #nodebar{margin:-8px -10px 8px!important;padding:6px 10px!important}
+    #nodebar .nbub{font-size:10px;padding:4px 8px}
+  }
+</style>
+<style id="ui-gemini">
+  /* 建议一：HUD 战情顶栏 */
+  h1#head{
+    padding:10px 14px;border:1px solid rgba(91,188,255,.18);border-radius:16px;
+    background:linear-gradient(180deg,rgba(14,28,46,.92),rgba(9,22,37,.78));
+    -webkit-backdrop-filter:blur(16px);backdrop-filter:blur(16px);
+    box-shadow:0 4px 20px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+  #meta{
+    position:relative;overflow:hidden;background:rgba(14,28,46,.6);
+    border:1px solid rgba(32,55,80,.8);
+  }
+  #meta::before{
+    content:"";position:absolute;top:0;left:0;right:0;height:1px;
+    background:linear-gradient(90deg,transparent,rgba(91,188,255,.4),transparent);
+  }
+
+  /* 建议二：席位态势脊线 */
+  .seat{position:relative;overflow:hidden;background:linear-gradient(135deg,#0e1c2e,#12243a)}
+  .seat::before{content:"";position:absolute;left:0;top:0;bottom:0;width:3px;background:#39465a}
+  .seat.on::before{background:var(--ok);box-shadow:0 0 10px var(--ok)}
+  .seat.wait::before{background:var(--warn);box-shadow:0 0 8px var(--warn)}
+  .seat .sn{display:flex;align-items:center;justify-content:space-between;gap:6px}
+
+  /* 建议三：三机入口压缩为刀片插槽 */
+  .av.busy::after{
+    content:"";position:absolute;right:12px;top:12px;width:10px;height:10px;border-radius:50%;
+    background:var(--ok);box-shadow:0 0 12px var(--ok);animation:bladePulse 1.6s ease-in-out infinite;
+  }
+  @keyframes bladePulse{0%,100%{opacity:.4;transform:scale(.85)}50%{opacity:1;transform:scale(1.15)}}
+
+  /* 建议四：夜间防眩决策舱 */
+  .card.warn{
+    background:linear-gradient(135deg,#181d26 0%,#201712 100%);
+    border:1px solid rgba(255,180,84,.35);
+    box-shadow:0 4px 24px rgba(255,138,0,.08),inset 0 0 16px rgba(255,138,0,.04);
+  }
+  button.b.yes{
+    background:linear-gradient(180deg,rgba(54,211,153,.32),rgba(54,211,153,.16));
+    border:1px solid rgba(54,211,153,.55);color:#a7f3d0;
+    box-shadow:0 4px 14px rgba(54,211,153,.18);letter-spacing:.02em;
+  }
+  button.b.no{
+    background:linear-gradient(180deg,rgba(255,102,122,.32),rgba(255,102,122,.16));
+    border:1px solid rgba(255,102,122,.55);color:#fecdd3;
+    box-shadow:0 4px 14px rgba(255,102,122,.18);
+  }
+  button.b.yes:active,button.b.no:active{transform:scale(.98)}
+
+  /* 建议五：悬浮胶囊 Dock */
+  .tabbar{
+    left:50%;transform:translateX(-50%);right:auto;bottom:calc(8px + env(safe-area-inset-bottom));
+    width:min(calc(100% - 24px),1156px);border-radius:22px;padding:4px;
+    background:rgba(9,22,37,.88);border:1px solid rgba(91,188,255,.22);
+    -webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);
+    box-shadow:0 10px 32px rgba(0,0,0,.55),0 0 1px rgba(91,188,255,.4);
+  }
+  .tabbar button{position:relative;min-height:52px;border-radius:16px;
+    transition:all .2s cubic-bezier(.4,0,.2,1)}
+  .tabbar button.on{background:rgba(91,188,255,.12);color:#7dd3fc;font-weight:700}
+  .tabbar button.on::before{
+    content:"";position:absolute;top:4px;left:50%;transform:translateX(-50%);
+    width:16px;height:3px;border-radius:999px;background:var(--accent);box-shadow:0 0 8px var(--accent);
+  }
+  .tabbar .rd{box-shadow:0 0 6px var(--no);animation:rdPulse 2s infinite}
+  @keyframes rdPulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+  #readpill,#backtop{bottom:calc(76px + env(safe-area-inset-bottom))}
+
+  @media(max-width:760px){
+    .avatars{grid-template-columns:1fr;gap:8px;margin-bottom:12px}
+    .av{
+      display:grid;grid-template-columns:46px minmax(0,1fr);grid-template-rows:auto auto;
+      align-items:center;min-height:64px;padding:8px 12px;border-radius:14px;text-align:left;
+      background:linear-gradient(90deg,#0e1c2e,#102338);border:1px solid rgba(32,55,80,.7);
+    }
+    .av .ring{grid-column:1;grid-row:1/span 2;width:44px;height:44px;margin:0;font-size:20px}
+    .av .nm{grid-column:2;grid-row:1;align-self:end;font-size:14px}
+    .av .st{grid-column:2;grid-row:2;align-self:start;font-size:11px;margin-top:1px}
+    .room-roster{grid-auto-columns:72%;gap:10px;padding-bottom:8px}
+    .tabbar{width:calc(100% - 20px)}
+    body{padding-bottom:calc(84px + env(safe-area-inset-bottom))}
+  }
+</style>
+<style id="ui-scifi">
+  /* ══ TNTSTAR 手机控制台 · 科幻增强层 ══ */
+  :root{
+    --tech-glow:#5bbcff;--tech-glow-strong:#7dd3fc;--tech-dim:#203750;
+    --tech-grid:rgba(91,188,255,.06);--tech-scan:rgba(91,188,255,.04);
+  }
+
+  /* 全局 HUD 网格背景 + 扫描线 */
+  body::before{
+    content:"";position:fixed;inset:0;pointer-events:none;z-index:0;
+    background:
+      linear-gradient(90deg,var(--tech-grid) 1px,transparent 1px),
+      linear-gradient(var(--tech-grid) 1px,transparent 1px);
+    background-size:40px 40px;
+    mask-image:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.12));
+    -webkit-mask-image:linear-gradient(180deg,rgba(0,0,0,.55),rgba(0,0,0,.12));
+  }
+  body::after{
+    content:"";position:fixed;top:0;left:0;right:0;height:2px;pointer-events:none;z-index:100;
+    background:linear-gradient(90deg,transparent,var(--tech-glow),transparent);
+    opacity:.55;
+    animation:scanSweep 6s linear infinite;
+  }
+  @keyframes scanSweep{0%{transform:translateY(-2px)}50%{transform:translateY(100vh)}100%{transform:translateY(100vh);opacity:0}}
+
+  /* 顶层 HUD 标题 */
+  h1#head{
+    position:relative;z-index:1;
+    background:linear-gradient(180deg,rgba(14,28,46,.95),rgba(8,18,30,.85));
+    border:1px solid rgba(91,188,255,.25);
+    box-shadow:0 0 20px rgba(91,188,255,.12),inset 0 1px 0 rgba(255,255,255,.08);
+    text-shadow:0 0 8px rgba(91,188,255,.25);
+  }
+  h1#head::after{
+    content:"";position:absolute;left:8px;right:8px;bottom:-1px;height:1px;
+    background:linear-gradient(90deg,transparent,var(--tech-glow),transparent);
+  }
+
+  /* 科技感数据字体 */
+  .meta,#head-last-heartbeat,.ops-kv .v,.worker-table td,.mh-ts,.ss,.st{
+    font-family:"SF Mono","JetBrains Mono","Fira Code","PingFang SC",monospace;
+  }
+
+  /* 卡片：玻璃拟态 + 发光边框 */
+  .card,.ops-card,.av,.seat{
+    position:relative;z-index:1;
+    background:linear-gradient(145deg,rgba(14,28,46,.92),rgba(8,18,30,.88));
+    border:1px solid rgba(91,188,255,.18);
+    box-shadow:0 4px 18px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.04);
+    transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease;
+  }
+  .card:hover,.ops-card:hover,.av:hover,.seat:hover{
+    border-color:rgba(91,188,255,.35);
+    box-shadow:0 6px 24px rgba(91,188,255,.12),inset 0 1px 0 rgba(255,255,255,.06);
+  }
+
+  /* 头像环：科技霓虹 */
+  .av .ring{
+    background:radial-gradient(circle at 30% 30%,#1c3a5c,#0a1624);
+    box-shadow:0 0 0 1px rgba(91,188,255,.25),0 0 14px rgba(91,188,255,.18);
+  }
+  .av.on .ring{box-shadow:0 0 0 2px var(--ok),0 0 18px rgba(54,211,153,.35)}
+  .av.busy .ring{box-shadow:0 0 0 2px var(--ok),0 0 24px rgba(54,211,153,.45)}
+  .av .dot{box-shadow:0 0 6px currentColor}
+
+  /* 席位状态条 */
+  .seat::before{
+    content:"";position:absolute;left:0;top:0;bottom:0;width:3px;
+    background:linear-gradient(180deg,transparent,rgba(91,188,255,.35),transparent);
+  }
+  .seat.on::before{background:linear-gradient(180deg,transparent,var(--ok),transparent);box-shadow:0 0 10px var(--ok)}
+  .seat.on .sd{box-shadow:0 0 8px var(--ok)}
+
+  /* 操作按钮：发光 */
+  button.b.yes{
+    background:linear-gradient(180deg,rgba(54,211,153,.28),rgba(54,211,153,.12));
+    border:1px solid rgba(54,211,153,.55);
+    box-shadow:0 0 18px rgba(54,211,153,.22);
+  }
+  button.b.no{
+    background:linear-gradient(180deg,rgba(255,102,122,.28),rgba(255,102,122,.12));
+    border:1px solid rgba(255,102,122,.55);
+    box-shadow:0 0 18px rgba(255,102,122,.22);
+  }
+  button.b.yes:active,button.b.no:active{box-shadow:0 0 8px currentColor}
+
+  /* 底部悬浮 Dock：增强发光 */
+  .tabbar{
+    border:1px solid rgba(91,188,255,.25);
+    box-shadow:0 -4px 28px rgba(91,188,255,.12),0 8px 32px rgba(0,0,0,.45);
+  }
+  .tabbar button.on{
+    background:rgba(91,188,255,.14);
+    color:var(--tech-glow-strong);
+    text-shadow:0 0 6px rgba(91,188,255,.4);
+  }
+  .tabbar button.on::before{
+    background:var(--tech-glow-strong);
+    box-shadow:0 0 10px var(--tech-glow-strong);
+  }
+
+  /* 消息气泡：科技侧边线 */
+  .msg .bub{
+    border-left:3px solid rgba(91,188,255,.35);
+  }
+  .msg .bub[data-message-kind="ack"]{
+    border-left-color:#5bbcff;
+    box-shadow:inset 4px 0 12px rgba(91,188,255,.08);
+  }
+
+  /* 警告卡片 */
+  .card.warn{
+    background:linear-gradient(145deg,#1a120b,#1f1510);
+    border-color:rgba(255,180,84,.45);
+    box-shadow:0 0 20px rgba(255,138,0,.14),inset 0 0 12px rgba(255,138,0,.06);
+  }
+
+  /* 顶部数据流条 */
+  #meta{
+    position:relative;z-index:1;overflow:hidden;
+    border-color:rgba(91,188,255,.22);
+  }
+  #meta::after{
+    content:"";position:absolute;top:0;left:-100%;width:50%;height:100%;
+    background:linear-gradient(90deg,transparent,rgba(91,188,255,.12),transparent);
+    animation:dataFlow 4s linear infinite;
+    pointer-events:none;
+  }
+  @keyframes dataFlow{0%{left:-50%}100%{left:150%}}
+
+  /* 输入框焦点发光 */
+  textarea:focus,input:focus,select:focus{
+    border-color:rgba(91,188,255,.55);
+    box-shadow:0 0 12px rgba(91,188,255,.15);
+  }
+
+  /* 小红点脉冲 */
+  .tabbar .rd,.av .badge{box-shadow:0 0 8px var(--no)}
+
+  /* 滚动条科技风 */
+  ::-webkit-scrollbar{width:6px;height:6px}
+  ::-webkit-scrollbar-track{background:rgba(7,17,31,.6)}
+  ::-webkit-scrollbar-thumb{background:rgba(91,188,255,.35);border-radius:3px}
+  ::-webkit-scrollbar-thumb:hover{background:rgba(91,188,255,.55)}
+
+  /* 减弱动效 */
+  @media(prefers-reduced-motion:reduce){
+    body::after,#meta::after{animation:none!important}
+    .card,.ops-card,.av,.seat{transition:none}
+  }
+  @media(max-width:760px){
+    body::before{background-size:28px 28px}
+    h1#head{padding:8px 10px}
+  }
+
+  /* ── V2.4 RC1 增量面板宿主样式（仅作用于显式空挂载点） ── */
+  #v24-addon-wrap{width:min(100%,1180px);margin:0 auto 12px}
+  #v24-addon-slot{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px;color:var(--fg);font-size:13px}
+  #v24-addon-slot:empty{display:none}
+  #v24-addon-slot .tntstar-v24-addon h2{font-size:15px;margin:0 0 6px}
+  #v24-addon-slot .tntstar-v24-addon p{margin:4px 0;color:var(--dim)}
+  #v24-addon-slot .tntstar-v24-addon ul{margin:6px 0 10px;padding-left:18px}
+  #v24-addon-slot .tntstar-v24-addon li{margin:2px 0;color:var(--fg)}
+</style>
+<script>
+(function installUiPolish(){
+  const icon = document.createElement("link");
+  icon.rel = "icon";
+  icon.type = "image/svg+xml";
+  icon.href = "data:image/svg+xml," + encodeURIComponent(
+    "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'><rect width='64' height='64' rx='16' fill='#07111f'/><path d='M14 32h36M32 14v36M20 20l24 24M44 20L20 44' stroke='#5bbcff' stroke-width='5' stroke-linecap='round'/></svg>"
+  );
+  document.head.appendChild(icon);
+  document.title = "TNTSTAR 智能控制台";
+  const meta = document.getElementById("meta");
+  if (meta) meta.setAttribute("aria-live", "polite");
+  const view = document.getElementById("view");
+  if (view) view.setAttribute("aria-live", "polite");
+
+  function classifyReceipts(){
+    document.querySelectorAll(".msg .h").forEach(function(header){
+      const text = header.textContent || "";
+      const bubble = header.parentElement;
+      if(!bubble) return;
+      if(text.includes("· ack")) bubble.dataset.messageKind = "ack";
+      if(text.includes("· answer")) bubble.dataset.messageKind = "answer";
+    });
+  }
+  new MutationObserver(classifyReceipts).observe(document.body,{childList:true,subtree:true});
+  classifyReceipts();
+})();
+</script>
+<script id="tntstar-phone-bells">
+/* TNTSTAR mobile-console bells. Browser Web Audio, no Windows sound card needed. */
+(function () {
+  'use strict';
+  var ENABLED_KEY = 'tntstar_phone_bells_enabled_v1';
+  var SEEN_KEY = 'tntstar_phone_bells_seen_v1';
+  var LAST_ID_KEY = 'tntstar_phone_bells_last_id_v1';
+  var feedTimer = null, feedBusy = false;
+  var MAX_SEEN = 500;
+  var enabled = localStorage.getItem(ENABLED_KEY) !== '0';
+  var ctx = null, unlocked = false, button = null;
+  var seen = new Set();
+  try { (JSON.parse(localStorage.getItem(SEEN_KEY) || '[]') || []).forEach(function (k) { seen.add(String(k)); }); } catch (e) {}
+  var PATTERNS = {
+    in:    [[880.00, 0.00, 0.16, 0.18, 'sine'], [1174.66, 0.18, 0.20, 0.16, 'sine']],
+    done:  [[523.25, 0.00, 0.14, 0.18, 'triangle'], [659.25, 0.14, 0.14, 0.18, 'triangle'], [783.99, 0.28, 0.22, 0.20, 'triangle']],
+    fail:  [[392.00, 0.00, 0.16, 0.18, 'sawtooth'], [329.63, 0.16, 0.16, 0.18, 'sawtooth'], [261.63, 0.32, 0.26, 0.20, 'sawtooth']],
+    stuck: [[880.00, 0.00, 0.12, 0.16, 'square'], [880.00, 0.20, 0.12, 0.16, 'square']],
+    approve: [[523.25, 0.00, 0.14, 0.18, 'triangle'], [659.25, 0.14, 0.14, 0.18, 'triangle'], [783.99, 0.28, 0.14, 0.18, 'triangle'], [1046.50, 0.42, 0.26, 0.20, 'sine']]
+  };
+  function saveSeen() {
+    var arr = Array.from(seen).slice(-MAX_SEEN);
+    seen = new Set(arr);
+    try { localStorage.setItem(SEEN_KEY, JSON.stringify(arr)); } catch (e) {}
+  }
+  function getCtx() {
+    if (!ctx) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ctx = new AC();
+    }
+    return ctx;
+  }
+  function updateButton() {
+    if (!button) return;
+    if (!enabled) { button.textContent = '🔕 手机铃铛：关'; button.style.opacity = '0.72'; }
+    else if (!unlocked) { button.textContent = '🔔 点此开启手机铃铛'; button.style.opacity = '1'; }
+    else { button.textContent = '🔔 手机铃铛：开'; button.style.opacity = '1'; }
+  }
+  function tone(c, freq, delay, duration, volume, type) {
+    var osc = c.createOscillator(), gain = c.createGain();
+    var at = c.currentTime + delay;
+    osc.type = type || 'sine';
+    osc.frequency.setValueAtTime(freq, at);
+    gain.gain.setValueAtTime(0.0001, at);
+    gain.gain.exponentialRampToValueAtTime(volume || 0.16, at + 0.012);
+    gain.gain.exponentialRampToValueAtTime(0.0001, at + duration);
+    osc.connect(gain); gain.connect(c.destination);
+    osc.start(at); osc.stop(at + duration + 0.03);
+  }
+  async function unlock(playTest) {
+    var c = getCtx();
+    if (!c) return false;
+    try { await c.resume(); } catch (e) {}
+    unlocked = c.state === 'running';
+    updateButton();
+    if (unlocked && playTest) play('in', true);
+    return unlocked;
+  }
+  function play(kind, force) {
+    if (!force && !enabled) return false;
+    var c = getCtx();
+    if (!c || c.state !== 'running') { updateButton(); return false; }
+    var pattern = PATTERNS[kind] || PATTERNS.in;
+    pattern.forEach(function (p) { tone(c, p[0], p[1], p[2], p[3], p[4]); });
+    return true;
+  }
+  function once(key, kind) {
+    key = String(key || '');
+    if (!key || seen.has(key)) return false;
+    seen.add(key); saveSeen();
+    return play(kind, false);
+  }
+  function readToken() {
+    try {
+      if (typeof CFG !== 'undefined' && CFG && CFG.token) return String(CFG.token);
+    } catch (e) {}
+    try {
+      var q = new URLSearchParams(location.search);
+      var qt = q.get('token') || q.get('tok') || '';
+      if (qt) return qt;
+    } catch (e) {}
+    var keys = ['codex_console_token', 'tntstar_console_token', 'console_token', 'MASTER_TOKEN'];
+    for (var i = 0; i < keys.length; i++) {
+      try {
+        var v = localStorage.getItem(keys[i]) || sessionStorage.getItem(keys[i]);
+        if (v) return String(v);
+      } catch (e) {}
+    }
+    return '';
+  }
+  function messageCategory(m) {
+    var kind = String((m && m.kind) || '').toLowerCase();
+    var from = String((m && m.from) || '').toLowerCase();
+    var body = String((m && m.body) || '');
+    var ref = String((m && m.ref) || '').toLowerCase();
+    if (kind === 'ack') return '';
+    if (from === 'boss') {
+      if ((kind === 'answer' || ref === 'boss-via-phone') &&
+          /(允许|同意|批准|通过|确认|^1\b|approve)/i.test(body)) return 'approve';
+      return '';
+    }
+    if (/^DONE\s+#/i.test(body) && /\bPASS\b/i.test(body)) return 'done';
+    if (/^DONE\s+#/i.test(body) && /\bFAIL\b/i.test(body)) return 'fail';
+    if (kind === 'answer' || kind === 'question' || kind === 'note' || kind === 'task' || kind === 'warning') return 'in';
+    return '';
+  }
+  async function pollFeed() {
+    if (feedBusy) return;
+    feedBusy = true;
+    try {
+      var headers = { Accept: 'application/json' };
+      var token = readToken();
+      if (token) { headers['X-Coord-Token'] = token; headers['X-Auth-Token'] = token; headers['X-Console-Token'] = token; }
+      var r = await fetch('/owner-feed?limit=80', { headers: headers, credentials: 'same-origin', cache: 'no-store' });
+      if (!r.ok) return;
+      var data = await r.json();
+      var items = (data && data.items) || [];
+      var msgs = [];
+      items.forEach(function (it) { (it.msgs || []).forEach(function (m) { msgs.push(m); }); });
+      msgs.sort(function (a, b) { return Number(a.msg_id || 0) - Number(b.msg_id || 0); });
+      var maxId = msgs.reduce(function (n, m) { return Math.max(n, Number(m.msg_id || 0)); }, 0);
+      var rawLast = localStorage.getItem(LAST_ID_KEY);
+      if (rawLast === null) { localStorage.setItem(LAST_ID_KEY, String(maxId)); return; }
+      var lastId = Number(rawLast || 0);
+      msgs.forEach(function (m) {
+        var id = Number(m.msg_id || 0);
+        if (!id || id <= lastId) return;
+        var kind = messageCategory(m);
+        if (kind) once('auto:' + id + ':' + kind, kind);
+      });
+      if (maxId > lastId) localStorage.setItem(LAST_ID_KEY, String(maxId));
+    } catch (e) {
+    } finally {
+      feedBusy = false;
+    }
+  }
+  function startFeedPolling() {
+    if (feedTimer) return;
+    setTimeout(pollFeed, 1200);
+    feedTimer = setInterval(pollFeed, 4000);
+  }
+
+  function addButton() {
+    if (button || !document.body) return;
+    button = document.createElement('button');
+    button.type = 'button';
+    button.setAttribute('data-tntstar-bell-toggle', '1');
+    button.style.cssText = 'position:fixed;right:10px;bottom:calc(130px + env(safe-area-inset-bottom));z-index:2147483647;border:1px solid rgba(255,255,255,.32);border-radius:999px;padding:8px 12px;background:#111827;color:#fff;font:600 13px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;box-shadow:0 4px 16px rgba(0,0,0,.25)';
+    button.addEventListener('click', function (ev) {
+      ev.preventDefault(); ev.stopPropagation();
+      if (!enabled) { enabled = true; localStorage.setItem(ENABLED_KEY, '1'); unlock(true); }
+      else if (!unlocked) { unlock(true); }
+      else { enabled = false; localStorage.setItem(ENABLED_KEY, '0'); updateButton(); }
+    });
+    document.body.appendChild(button);
+    updateButton();
+  }
+  document.addEventListener('pointerdown', function () { if (enabled && !unlocked) unlock(false); }, { capture: true, passive: true });
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', addButton, { once: true });
+  else addButton();
+  startFeedPolling();
+  window.TntBell = { play: play, once: once, unlock: unlock, patterns: PATTERNS, pollFeed: pollFeed };
+})();
+
+</script>
+<script>
+(function addOpsPanels(){
+  const local = { muse: null, unified: null };
+
+  function humanAge(seconds){
+    const n = Number(seconds);
+    if(!Number.isFinite(n) || n < 0) return "—";
+    if(n < 60) return Math.floor(n) + " 秒前";
+    if(n < 3600) return Math.floor(n / 60) + " 分钟前";
+    if(n < 86400) return Math.floor(n / 3600) + " 小时前";
+    return Math.floor(n / 86400) + " 天前";
+  }
+
+  function statusPill(cls, text){
+    return '<span class="ops-pill ' + cls + '"><span class="dot"></span>' + esc(text) + '</span>';
+  }
+
+  function renderMuse(){
+    const host = document.getElementById("muse-status-card");
+    if(!host) return;
+    const m = local.muse || {};
+    const stateApi = window.TNTSTARPhoneState;
+    const museState = stateApi.deriveMuseState(m);
+    const pillClass = museState.code === "ONLINE" ? "on" : (museState.code === "DEGRADED" ? "warn" : "off");
+    const pillText = museState.code;
+    const hb = stateApi.fullHeartbeat(m);
+    const task = m.current_task_id || m.current_task || "—";
+    const alert = m.alert || m.error || "无";
+    const link = m.deep_link || m.endpoint || "";
+    const transport = m.http_status != null ? "HTTP " + m.http_status : (m.error || "无响应");
+    window.__TNTSTARMuseStatus = {
+      online: m.online,
+      http_status: m.http_status,
+      heartbeat_at: m.heartbeat_at,
+      heartbeat_age_seconds: m.heartbeat_age_seconds,
+      error: m.error
+    };
+    const headHb = document.getElementById("head-last-heartbeat");
+    if(headHb){
+      headHb.textContent = stateApi.topLastHeartbeat(m);
+      headHb.className = museState.code.toLowerCase();
+    }
+    try { if(typeof paintNodeBar === "function") paintNodeBar(); } catch(e) {}
+    host.innerHTML = '<div class="ops-head"><div class="ops-title">Muse 状态</div>'
+      + statusPill(pillClass, pillText) + '</div>'
+      + '<div class="ops-kv">'
+      + '<div class="k">状态</div><div class="v">' + esc(pillText) + '</div>'
+      + '<div class="k">传输</div><div class="v">' + esc(transport) + '</div>'
+      + '<div class="k">最后心跳时间</div><div class="v">' + esc(hb) + '</div>'
+      + '<div class="k">当前任务</div><div class="v">' + esc(task) + '</div>'
+      + '<div class="k">告警</div><div class="v" style="color:' + (alert === "无" ? "var(--dim)" : "var(--warn)") + '">' + esc(alert) + '</div>'
+      + '</div>'
+      + (link ? '<a class="ops-link" href="' + esc(link) + '" target="_blank" rel="noopener">打开 Muse 原始事件深链 →</a>' : '');
+  }
+
+  function renderWorkers(){
+    const host = document.getElementById("win-worker-card");
+    if(!host) return;
+    const unified = local.unified || {};
+    const detailed = Array.isArray(unified.windows_workers && unified.windows_workers.workers)
+      ? unified.windows_workers.workers : [];
+    const all = detailed.length ? detailed : (Array.isArray(unified.workers) ? unified.workers : (Array.isArray(D.workers) ? D.workers : []));
+    const windows = all.filter(function(w){
+      if(w && w.worker_id && detailed.length) return true;
+      const id = String((w && (w.node || w.worker_id)) || "").toLowerCase();
+      return id === "win" || id === "windows-main" || id.indexOf("windows") === 0 || id.indexOf("win-") === 0;
+    }).filter(function(w){
+      if(detailed.length) return true;
+      return w.online || w.busy || String(w.node || "").toLowerCase() === "windows-main";
+    });
+    let rows = "";
+    windows.forEach(function(w){
+      if(w.worker_id){
+        const hb = w.last_seen ? (w.last_seen + (w.heartbeat_age_seconds != null ? " · " + humanAge(w.heartbeat_age_seconds) : "")) : "—";
+        const cls = w.online ? "on" : "off";
+        const text = w.online ? "在线·待命" : "离线";
+        rows += '<tr><td><b>' + esc(w.display_name || w.worker_id) + '</b>'
+          + '<div class="muted">' + esc(w.worker_id) + '</div>'
+          + '<div class="muted">model=' + esc(w.model || "—") + '</div></td>'
+          + '<td>' + esc(w.task_id || "—") + '</td><td>' + esc(hb) + '</td>'
+          + '<td><span class="worker-status ' + cls + '">' + esc(text) + '</span></td></tr>';
+        return;
+      }
+      const running = ((unified.subtasks || D.project && D.project.subtasks || []).filter(function(t){
+        return t && t.status === "running" && t.worker === w.node;
+      })[0]) || null;
+      const taskId = w.busy_task || (running && running.id) || "—";
+      const hb = w.last_seen ? (w.last_seen + (w.silence_seconds != null ? " · " + humanAge(w.silence_seconds) : "")) : "—";
+      let cls = "off", text = "离线";
+      if(w.busy){ cls = "busy"; text = "工作中"; }
+      else if(w.online){ cls = "on"; text = "在线·空闲"; }
+      else if(w.online_reason === "heartbeat-delayed"){ cls = "busy"; text = "心跳延迟"; }
+      rows += '<tr><td><b>' + esc(w.node || "—") + '</b>'
+        + (w.agent_version ? '<div class="muted">' + esc(w.agent_version) + '</div>' : '') + '</td>'
+        + '<td>' + esc(taskId) + '</td><td>' + esc(hb) + '</td>'
+        + '<td><span class="worker-status ' + cls + '">' + esc(text) + '</span></td></tr>';
+    });
+    if(!rows) rows = '<tr><td colspan="4" class="muted">当前无 Windows Worker 记录</td></tr>';
+    host.innerHTML = '<div class="ops-head"><div class="ops-title">Windows Worker</div>'
+      + '<span class="ops-pill ' + (windows.some(function(w){return w.online;}) ? 'on' : 'off') + '">'
+      + windows.length + ' 个记录</span></div>'
+      + '<div class="worker-table-wrap"><table class="worker-table"><thead><tr>'
+      + '<th>worker_id</th><th>task_id</th><th>心跳</th><th>状态</th>'
+      + '</tr></thead><tbody>' + rows + '</tbody></table></div>';
+  }
+
+  function renderAll(){
+    renderMuse();
+    renderWorkers();
+  }
+
+  async function refresh(){
+    try{
+      const pair = await Promise.all([
+        api("/muse-status").catch(function(){ return null; }),
+        api("/state/unified").catch(function(){ return null; })
+      ]);
+      local.muse = pair[0];
+      local.unified = pair[1];
+    }catch(e){
+      local.muse = { online:false, error:String(e) };
+    }
+    renderAll();
+  }
+
+  window.refreshOpsPanels = refresh;
+  document.addEventListener("visibilitychange", function(){
+    if(!document.hidden) refresh();
+  });
+  setTimeout(refresh, 100);
+  setInterval(refresh, window.TNTSTARPhoneState.MUSE_POLL_INTERVAL_MS);
+})();
+</script>
+<script type="module" src="/v24-addon/v24-phone-integration.mjs"></script>
+</body>
+</html>
